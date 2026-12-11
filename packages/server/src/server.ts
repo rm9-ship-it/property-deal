@@ -94,8 +94,12 @@ export function createGameServer(opts: GameServerOptions = {}): GameServer {
   });
   const clientDir = opts.clientDir ?? path.join(here, '..', '..', 'client', 'dist');
   if (existsSync(path.join(clientDir, 'index.html'))) {
+    // Vite puts content-hashed files in /assets, so they can be cached for good; index.html must
+    // never be cached, so a new deploy is picked up on the next load.
+    app.use('/assets', express.static(path.join(clientDir, 'assets'), { maxAge: '1y', immutable: true }));
     app.use(express.static(clientDir, { index: false, maxAge: '1h' }));
     app.get(/^(?!\/socket\.io).*/, (_req, res) => {
+      res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(clientDir, 'index.html'));
     });
   }

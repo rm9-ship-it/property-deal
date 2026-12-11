@@ -1,6 +1,7 @@
 import type { PlayerView, PublicPlayer, SeatView } from '@property-deal/shared';
 import { bankTotal, completeCount, money } from '../game/describe';
 import { Card, CardBack } from './Card';
+import { Flyer } from './Flyer';
 import { SetStack } from './SetStack';
 
 interface OpponentProps {
@@ -19,6 +20,7 @@ export function OpponentArea({ view, player, seat }: OpponentProps) {
         <span className={`dot ${seat?.connected === false ? 'off' : 'on'}`} title={seat?.connected === false ? 'Disconnected' : 'Connected'} />
         <strong className="opponent-name">{player.name}</strong>
         {isTurn && <span className="badge turn-badge">Turn</span>}
+        {seat?.connected === false && <span className="badge offline-badge">Offline</span>}
         <span className="spacer" />
         <span className="stat" title="Cards in hand">
           <CardBack size="xs" count={player.handCount} />
@@ -57,7 +59,11 @@ export function MyArea({ view, movableWilds, onWildClick }: MyAreaProps) {
           Bank <strong>{money(bankTotal(me))}</strong>
         </div>
         <div className="bank-cards">
-          {me.bank.length === 0 ? <span className="muted">Empty</span> : me.bank.map((id) => <Card key={id} id={id} size="xs" />)}
+          {me.bank.length === 0 ? <span className="muted">Empty</span> : me.bank.map((id) => (
+                <Flyer key={id} id={id}>
+                  <Card id={id} size="xs" />
+                </Flyer>
+              ))}
         </div>
       </div>
       <div className="my-sets">

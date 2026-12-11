@@ -2,7 +2,9 @@ import { card, type Action, type PlayerView } from '@property-deal/shared';
 import { actionsForHandCard, groupByType, nextStep } from '../game/choices';
 import { money } from '../game/describe';
 import { useApp } from '../store';
+import { motion } from 'motion/react';
 import { Card } from './Card';
+import { Flyer } from './Flyer';
 
 interface Props {
   view: PlayerView;
@@ -95,16 +97,16 @@ export function Hand({ view, legal }: Props) {
           </>
         )}
       </div>
-      <div className="hand-scroll">
+      <motion.div className="hand-scroll" layoutScroll>
         {view.hand.map((id) => {
           const playable = actionsForHandCard(legal, id).length > 0;
           return (
-            <div key={id} className="hand-slot">
+            <Flyer key={id} id={id} className="hand-slot">
               <Card id={id} size="md" selected={selected === id} dim={!playable && selected !== id} onClick={() => onTap(id)} />
-            </div>
+            </Flyer>
           );
         })}
-      </div>
+      </motion.div>
     </section>
   );
 }

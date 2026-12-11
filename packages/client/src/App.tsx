@@ -19,7 +19,12 @@ export function App() {
 
   return (
     <>
-      {!connected && !restoring && <div className="offline-banner">Connection lost – reconnecting…</div>}
+      {!connected && !restoring && (
+        <div className="offline-banner" role="alert">
+          <span className="spinner" aria-hidden />
+          Connection lost. Reconnecting… {room ? 'Your seat is kept for you.' : ''}
+        </div>
+      )}
       {screen}
       <div className="toasts" aria-live="assertive">
         {toasts.map((t) => (

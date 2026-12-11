@@ -11,7 +11,7 @@ All names, card text and artwork are original. The game uses generic colour grou
 | 1 | Pure rules engine and unit tests (`packages/shared`) | **Done**: 120 tests passing, 99% line coverage |
 | 2 | Server, rooms/lobby, real-time sync (`packages/server`) | **Done**: 27 tests passing, including a full 4-bot game over real sockets |
 | 3 | Playable UI (`packages/client`) | **Done**: React + Vite. Home, lobby, table, every choice dialog, payment picker, response prompts, discard, log, win screen, phone layout |
-| 4 | Polish (animations, sounds, reconnection, log, rematch) | Not started |
+| 4 | Polish (animations, sounds, reconnection, log, rematch) | **Done**: cards fly between zones, synthesised sounds with mute, "Your turn" flash, grouped log, reconnect banner, win screen with standings, deploy files for Render, Fly.io and Docker |
 
 ## Requirements
 
@@ -43,6 +43,10 @@ Set `PORT` (default 3001) and `HOST` (default `0.0.0.0`) to change where the ser
 **When you're targeted**, a prompt asks you to **Accept** or **Play No Way!**. If you owe money, the payment picker shows your bank and properties with a running total against the amount owed. **Suggest** picks the smallest overpayment. **Hide** lets you look at the table first.
 
 **Reconnecting:** refreshing a tab puts you back in your seat. A new tab, or a restarted browser, on the same room link offers **Rejoin as …** for any seat this browser held. It doesn't rejoin automatically, so several tabs in one browser can still be different players.
+
+**Sound and motion:** cards fly between your hand, bank, sets and the discard pile. Sound effects are synthesised in the browser, so there are no audio files. The 🔊 button in the top bar mutes them, and the setting is remembered. If your system has *reduce motion* turned on, cards jump into place instead of flying. **Log** opens the game log, grouped by turn and colour-coded by player.
+
+**Connection drops:** a banner shows while the game reconnects. Your seat is kept and you go straight back in. Other players see an *Offline* badge on your area. When the game ends, **Rematch** takes everyone back to the lobby with the same seats.
 
 To play from phones on your Wi-Fi, run `npm run dev` and open `http://<your-PC's-IP>:5173`. Vite prints the address. Windows may ask you to allow Node through the firewall.
 
@@ -81,7 +85,10 @@ packages/
     src/store.ts          app state + socket wiring + auto-rejoin
     src/net/seats.ts      seat tokens: this tab (sessionStorage) and all seats (localStorage)
     src/game/choices.ts   narrows the server's legal moves into step-by-step choices
+    src/fx/sound.ts       Web Audio sound effects + mute setting
+    src/fx/effects.ts     picks a sound by comparing the previous and new view
     src/components/       Card faces, Table, Hand, PlayerArea, SetStack, ChoiceDialog, Prompts, Lobby, Home
+Dockerfile, fly.toml, render.yaml   deployment (see Deployment)
 ```
 
 ### Client design
@@ -179,7 +186,7 @@ Room and session behaviour:
 - `rooms.test.ts`: the room manager with a fake clock. Covers codes, names, capacity, tokens, host-only actions, leaving and host hand-over, lobby seat expiry, idle-room sweeping, replaying the action log, the turn timer (expiry, pausing for responses, resuming, stale timers) and rematch.
 - `socket.test.ts`: a real server with `socket.io-client`s. Covers joining and leaving, hidden information (no other hands, deck or tokens in any message), malformed, illegal and out-of-turn intents, reconnecting by token, two tabs on one seat, timer expiry, and **four bots playing a complete game to a winner, then a rematch**.
 
-`packages/client/src/game/choices.test.ts` covers turning legal moves into choices.
+`packages/client/src/game/choices.test.ts` covers turning legal moves into choices. `packages/client/src/fx/effects.test.ts` covers picking the right sound for each change: win, loss, your turn, being targeted, No Way!, payment, steal, bank, place and draw.
 
 `packages/shared/src/__tests__/` contains (plus `protocol.test.ts` for input validation):
 
@@ -196,4 +203,61 @@ Room and session behaviour:
 
 ## Deployment
 
-The plan is for a single Node service, where the server also serves the built client. The full Render and Fly.io instructions will be added in phases 2 and 4.
+The game deploys as **one Node service**: the server handles HTTP and Socket.IO (WebSockets) and also serves the built client. Any host that runs Node 20+ (or a Docker image) and allows WebSockets will work.
+
+**Important: run exactly one instance.** Rooms are kept in memory, so a second instance wouldn't see the first one's rooms, and a restart or redeploy ends any games in progress. To scale out later, implement `RoomStore` on Redis and add the Socket.IO Redis adapter.
+
+The server reads two environment variables:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PORT` | `3001` (`8080` in the Docker image) | Port to listen on. Render and Fly set it for you. |
+| `HOST` | `0.0.0.0` | Interface to bind. |
+
+Health check: `GET /health` returns `{"ok":true}`.
+
+### Render
+
+The repository includes a Render Blueprint, `render.yaml`.
+
+1. Push the repository to GitHub or GitLab.
+2. In Render: **New + → Blueprint**, pick the repository, and apply. Render runs `npm ci && npm run build`, then `npm start`.
+3. Open the service URL, for example `https://property-deal.onrender.com`, and share room links from there.
+
+The blueprint uses the **free** plan, which sleeps after about 15 idle minutes. The first visit after that takes around 30 s, and sleeping clears any open rooms. Change `plan` to `starter` if you want it always on.
+
+To set it up by hand instead: create a **Web Service** with runtime Node, build command `npm ci && npm run build`, start command `npm start`, health check path `/health`, environment variable `NODE_VERSION=22`, and one instance.
+
+### Fly.io
+
+The repository includes a `Dockerfile` and `fly.toml`.
+
+```bash
+fly auth login
+fly launch --no-deploy --copy-config   # choose a unique app name and a region; keep the settings from fly.toml
+fly deploy --ha=false                  # --ha=false: one machine, because rooms live in memory
+fly open
+```
+
+`fly.toml` stops the machine when nobody is connected (an open game keeps a WebSocket open, so it isn't stopped mid-game) and starts it again on the next visit. To keep it always on, set `min_machines_running = 1`.
+
+### Docker (any host)
+
+```bash
+docker build -t property-deal .
+docker run --rm -p 8080:8080 property-deal    # → http://localhost:8080
+```
+
+The image is a two-stage `node:22-alpine` build. It runs as the unprivileged `node` user, includes a health check, and starts Node directly, so a stop signal shuts the server down cleanly.
+
+### Without Docker
+
+On any machine with Node 20+:
+
+```bash
+npm ci
+npm run build
+PORT=8080 npm start
+```
+
+Put it behind a reverse proxy with TLS (Caddy, nginx) that forwards WebSocket upgrades for `/socket.io/`.

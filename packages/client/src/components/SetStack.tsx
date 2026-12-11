@@ -1,6 +1,7 @@
 import { card, COLOUR_INFO, type PlayerView, type PropertySet } from '@property-deal/shared';
 import { money, setComplete, setRent, textOn } from '../game/describe';
 import { Card, type CardSize } from './Card';
+import { Flyer } from './Flyer';
 
 interface Props {
   view: PlayerView;
@@ -29,7 +30,7 @@ export function SetStack({ view, set, size = 'sm', clickable, onCardClick }: Pro
           const isWild = card(id).kind === 'wild';
           const canClick = clickable?.has(id) ?? false;
           return (
-            <div className="set-card" key={id}>
+            <Flyer className="set-card" key={id} id={id}>
               <Card
                 id={id}
                 size={size}
@@ -37,18 +38,18 @@ export function SetStack({ view, set, size = 'sm', clickable, onCardClick }: Pro
                 onClick={canClick ? () => onCardClick?.(id) : undefined}
                 title={canClick ? `${card(id).name}: tap to move` : undefined}
               />
-            </div>
+            </Flyer>
           );
         })}
         {set.house !== null && (
-          <div className="set-card building">
+          <Flyer className="set-card building" id={set.house}>
             <Card id={set.house} size={size} />
-          </div>
+          </Flyer>
         )}
         {set.hotel !== null && (
-          <div className="set-card building">
+          <Flyer className="set-card building" id={set.hotel}>
             <Card id={set.hotel} size={size} />
-          </div>
+          </Flyer>
         )}
       </div>
       <div className="set-rent">{rent > 0 ? `Rent ${money(rent)}` : 'No rent'}</div>

@@ -1,0 +1,17 @@
+# Render Blueprint: New + → Blueprint → pick this repository.
+# One web service serves the client, the API and Socket.IO (WebSockets work on Render out of the box).
+# Rooms live in memory, so keep exactly one instance; a restart or redeploy ends open games.
+services:
+  - type: web
+    name: property-deal
+    runtime: node
+    plan: free # Free instances sleep after ~15 idle minutes; use "starter" to keep games alive.
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    numInstances: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: HOST
+        value: 0.0.0.0

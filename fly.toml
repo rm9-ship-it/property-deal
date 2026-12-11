@@ -1,0 +1,37 @@
+# Fly.io config. First deploy:
+#   fly launch --no-deploy --copy-config   (pick a unique app name; keep this file's settings)
+#   fly deploy --ha=false                  (one machine: rooms live in memory)
+app = "property-deal"
+primary_region = "lhr"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  HOST = "0.0.0.0"
+  PORT = "8080"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Stop the machine when nobody is connected (open WebSockets keep it running).
+  # Stopping clears in-memory rooms, so only idle rooms are lost.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [http_service.concurrency]
+    type = "connections"
+    soft_limit = 400
+    hard_limit = 500
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    timeout = "3s"
+    method = "GET"
+    path = "/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

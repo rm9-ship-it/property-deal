@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import type { Action, GameUpdate, HouseRules, JoinResult, RoomView } from '@property-deal/shared';
 import { call, socket } from './net/socket';
 import { clearCurrent, currentSeat, forgetSeat, saveSeat, type SavedSeat } from './net/seats';
+import { soundFor, yourTurnStarted } from './fx/effects';
+import { isMuted, playSound, setMuted } from './fx/sound';
 
 export interface Toast {
   id: number;
@@ -26,8 +28,14 @@ interface AppState {
   choice: ChoiceRequest | null;
   logOpen: boolean;
   busy: boolean;
+  muted: boolean;
+  /** Changes each time your turn starts, to replay the "Your turn" flash. */
+  turnFlash: number;
+  /** True after the connection dropped once, so a reconnect can be announced. */
+  wasOffline: boolean;
 
   toast(text: string, kind?: Toast['kind']): void;
+  toggleMute(): void;
   dismissToast(id: number): void;
   select(card: number | null): void;
   openChoice(req: ChoiceRequest | null): void;
@@ -68,9 +76,17 @@ export const useApp = create<AppState>((set, get) => {
     choice: null,
     logOpen: false,
     busy: false,
+    muted: isMuted(),
+    turnFlash: 0,
+    wasOffline: false,
 
+    toggleMute() {
+      setMuted(!get().muted);
+      set({ muted: isMuted() });
+    },
     toast(text, kind = 'error') {
       const id = ++toastId;
+      if (kind === 'error') playSound('error');
       set((s) => ({ toasts: [...s.toasts.slice(-2), { id, text, kind }] }));
       setTimeout(() => get().dismissToast(id), 4500);
     },
@@ -160,14 +176,27 @@ async function autoRejoin() {
 }
 
 socket.on('connect', () => {
-  useApp.setState({ connected: true });
-  void autoRejoin();
+  const { wasOffline } = useApp.getState();
+  useApp.setState({ connected: true, wasOffline: false });
+  void autoRejoin().then(() => {
+    if (wasOffline && useApp.getState().room) useApp.getState().toast('Reconnected', 'info');
+  });
 });
-socket.on('disconnect', () => useApp.setState({ connected: false }));
+socket.on('disconnect', () => useApp.setState({ connected: false, wasOffline: true }));
 socket.on('room:state', (room) => {
+  const prev = useApp.getState().room;
+  if (prev && prev.code === room.code && prev.status === 'finished' && room.status === 'lobby') {
+    useApp.getState().toast('Back in the lobby for a rematch. The host starts the next game.', 'info');
+  }
   useApp.setState((s) => ({ room, update: room.status === 'lobby' ? null : s.update }));
 });
 socket.on('game:update', (update) => {
+  const prevView = useApp.getState().update?.view ?? null;
+  // Only compare views of the same game (a rematch starts at version 0 again).
+  const comparable = prevView && prevView.version <= update.view.version ? prevView : null;
+  const sound = soundFor(comparable, update.view);
+  if (sound) playSound(sound);
+  if (yourTurnStarted(comparable, update.view)) useApp.setState((s) => ({ turnFlash: s.turnFlash + 1 }));
   useApp.setState((s) => {
     // Drop a stale selection if that card has left the hand.
     const selectedCard = s.selectedCard !== null && update.view.hand.includes(s.selectedCard) ? s.selectedCard : null;
