@@ -10,7 +10,7 @@ All names, card text and artwork are original. The game uses generic colour grou
 |---|---|---|
 | 1 | Pure rules engine and unit tests (`packages/shared`) | **Done**: 120 tests passing, 99% line coverage |
 | 2 | Server, rooms/lobby, real-time sync (`packages/server`) | **Done**: 27 tests passing, including a full 4-bot game over real sockets |
-| 3 | Playable UI | Not started |
+| 3 | Playable UI (`packages/client`) | **Done**: React + Vite. Home, lobby, table, every choice dialog, payment picker, response prompts, discard, log, win screen, phone layout |
 | 4 | Polish (animations, sounds, reconnection, log, rematch) | Not started |
 
 ## Requirements
@@ -24,15 +24,31 @@ npm install          # installs all workspaces
 npm test             # engine + server tests
 npm run coverage     # same, with coverage reports (packages/*/coverage/index.html)
 npm run typecheck
-npm run dev          # game server on http://localhost:3001 (restarts on change)
-npm start            # same, without watching
+npm run dev          # game server (:3001) + client with hot reload (:5173). Open http://localhost:5173
+npm run build        # build the client into packages/client/dist
+npm start            # production: one server on :3001 serving the game AND the built client
 ```
 
 Set `PORT` (default 3001) and `HOST` (default `0.0.0.0`) to change where the server listens.
 
-### Trying it before the real UI exists (Phase 2 debug client)
+### Playing
 
-Open **http://localhost:3001/debug** in several tabs. Each tab is a separate player: the debug client stores its seat per tab in `sessionStorage`, so one browser can hold all four players. In the first tab, enter a name and **Create room**. In the others, enter a name and the room code, then **Join**. The host can set the turn timer and a house rule, then **Start game**.
+1. Open http://localhost:5173 (dev) or http://localhost:3001 (after `npm run build && npm start`).
+2. Enter a name and **Create a new room**. Share the invite link (`/?room=CODE`) or the 5-character code.
+3. Friends open the link, enter a name and **Join**. To test alone, open more tabs: each tab is its own player.
+4. The host picks the turn timer and house rules, then presses **Start game**.
+
+**On your turn:** tap a card to see what it can do (for example *Play property*, *Charge rent…*, or *Bank as $3M*). Tap it again to do the first option. Choices that need more input (colour, set, player, property, Rent Surge) open a step-by-step dialog. That dialog only ever offers moves the server will accept. Tap a wild in your property area to move it, which is free. **End turn** is in the top bar.
+
+**When you're targeted**, a prompt asks you to **Accept** or **Play No Way!**. If you owe money, the payment picker shows your bank and properties with a running total against the amount owed. **Suggest** picks the smallest overpayment. **Hide** lets you look at the table first.
+
+**Reconnecting:** refreshing a tab puts you back in your seat. A new tab, or a restarted browser, on the same room link offers **Rejoin as …** for any seat this browser held. It doesn't rejoin automatically, so several tabs in one browser can still be different players.
+
+To play from phones on your Wi-Fi, run `npm run dev` and open `http://<your-PC's-IP>:5173`. Vite prints the address. Windows may ask you to allow Node through the firewall.
+
+### Debug client
+
+**http://localhost:3001/debug** is a bare-bones test client. It lists every legal move as a button and has a raw JSON intent box. It's useful for checking server behaviour directly. Open it in several tabs. Each tab is a separate player: the debug client stores its seat per tab in `sessionStorage`, so one browser can hold all four players. In the first tab, enter a name and **Create room**. In the others, enter a name and the room code, then **Join**. The host can set the turn timer and a house rule, then **Start game**.
 
 Each tab shows:
 - its own hand
@@ -61,8 +77,16 @@ packages/
     src/rooms.ts          RoomManager: lobby, seats/tokens, start, intents, timers, rematch, replayGame
     src/server.ts         HTTP + Socket.IO wiring, per-player broadcasts
     public/debug.html     phase-2 test client
-  client/   (phase 3) React + Vite
+  client/   React + Vite + Zustand
+    src/store.ts          app state + socket wiring + auto-rejoin
+    src/net/seats.ts      seat tokens: this tab (sessionStorage) and all seats (localStorage)
+    src/game/choices.ts   narrows the server's legal moves into step-by-step choices
+    src/components/       Card faces, Table, Hand, PlayerArea, SetStack, ChoiceDialog, Prompts, Lobby, Home
 ```
+
+### Client design
+
+The client never builds a move by itself. The server sends a list of legal moves with every update. `choices.ts` narrows that list one field at a time: action type, colour, set, player, property you take, property you give, Rent Surges. Every option shown is therefore one the server will accept, and no rule is duplicated in the UI.
 
 ### Server design
 
@@ -154,6 +178,8 @@ Room and session behaviour:
 
 - `rooms.test.ts`: the room manager with a fake clock. Covers codes, names, capacity, tokens, host-only actions, leaving and host hand-over, lobby seat expiry, idle-room sweeping, replaying the action log, the turn timer (expiry, pausing for responses, resuming, stale timers) and rematch.
 - `socket.test.ts`: a real server with `socket.io-client`s. Covers joining and leaving, hidden information (no other hands, deck or tokens in any message), malformed, illegal and out-of-turn intents, reconnecting by token, two tabs on one seat, timer expiry, and **four bots playing a complete game to a winner, then a rematch**.
+
+`packages/client/src/game/choices.test.ts` covers turning legal moves into choices.
 
 `packages/shared/src/__tests__/` contains (plus `protocol.test.ts` for input validation):
 

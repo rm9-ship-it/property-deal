@@ -5,14 +5,20 @@
   "description": "Real-time multiplayer property trading card game",
   "workspaces": [
     "packages/shared",
-    "packages/server"
+    "packages/server",
+    "packages/client"
   ],
   "scripts": {
-    "dev": "npm run dev -w @property-deal/server",
+    "dev": "concurrently -k -n server,client -c cyan,magenta \"npm run dev -w @property-deal/server\" \"npm run dev -w @property-deal/client\"",
+    "dev:server": "npm run dev -w @property-deal/server",
+    "build": "npm run build -w @property-deal/client",
     "start": "npm run start -w @property-deal/server",
     "test": "npm run test --workspaces --if-present",
     "coverage": "npm run coverage --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.0"
   },
   "engines": {
     "node": ">=20"

@@ -1,0 +1,186 @@
+import { create } from 'zustand';
+import type { Action, GameUpdate, HouseRules, JoinResult, RoomView } from '@property-deal/shared';
+import { call, socket } from './net/socket';
+import { clearCurrent, currentSeat, forgetSeat, saveSeat, type SavedSeat } from './net/seats';
+
+export interface Toast {
+  id: number;
+  text: string;
+  kind: 'error' | 'info';
+}
+
+/** An open "how do you want to play this?" dialog. */
+export interface ChoiceRequest {
+  title: string;
+  candidates: Action[];
+}
+
+interface AppState {
+  connected: boolean;
+  /** True until the first automatic rejoin attempt has finished. */
+  restoring: boolean;
+  room: RoomView | null;
+  update: GameUpdate | null;
+  toasts: Toast[];
+  selectedCard: number | null;
+  choice: ChoiceRequest | null;
+  logOpen: boolean;
+  busy: boolean;
+
+  toast(text: string, kind?: Toast['kind']): void;
+  dismissToast(id: number): void;
+  select(card: number | null): void;
+  openChoice(req: ChoiceRequest | null): void;
+  toggleLog(open?: boolean): void;
+
+  createRoom(name: string): Promise<boolean>;
+  joinRoom(code: string, name: string): Promise<boolean>;
+  rejoin(seat: SavedSeat): Promise<boolean>;
+  leaveRoom(): Promise<void>;
+  updateSettings(patch: { turnTimerSec?: number; houseRules?: Partial<HouseRules> }): Promise<void>;
+  startGame(): Promise<void>;
+  send(action: Action): Promise<boolean>;
+  rematch(): Promise<void>;
+}
+
+let toastId = 0;
+
+function setUrlRoom(code: string | null) {
+  const url = new URL(window.location.href);
+  if (code) url.searchParams.set('room', code);
+  else url.searchParams.delete('room');
+  window.history.replaceState(null, '', url);
+}
+
+export const useApp = create<AppState>((set, get) => {
+  const remember = (res: JoinResult, name: string) => {
+    saveSeat({ code: res.code, playerId: res.playerId, token: res.token, name });
+    setUrlRoom(res.code);
+  };
+
+  return {
+    connected: socket.connected,
+    restoring: true,
+    room: null,
+    update: null,
+    toasts: [],
+    selectedCard: null,
+    choice: null,
+    logOpen: false,
+    busy: false,
+
+    toast(text, kind = 'error') {
+      const id = ++toastId;
+      set((s) => ({ toasts: [...s.toasts.slice(-2), { id, text, kind }] }));
+      setTimeout(() => get().dismissToast(id), 4500);
+    },
+    dismissToast(id) {
+      set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
+    },
+    select(card) {
+      set({ selectedCard: card });
+    },
+    openChoice(req) {
+      set({ choice: req });
+    },
+    toggleLog(open) {
+      set((s) => ({ logOpen: open ?? !s.logOpen }));
+    },
+
+    async createRoom(name) {
+      const res = await call<JoinResult>('room:create', { name });
+      if (!res.ok) return get().toast(res.error), false;
+      remember(res, name.trim());
+      return true;
+    },
+    async joinRoom(code, name) {
+      const res = await call<JoinResult>('room:join', { code, name });
+      if (!res.ok) return get().toast(res.error), false;
+      remember(res, name.trim());
+      return true;
+    },
+    async rejoin(seat) {
+      const res = await call<JoinResult>('room:join', { code: seat.code, token: seat.token });
+      if (!res.ok) {
+        // The room is gone or the seat was released.
+        forgetSeat(seat.code, seat.playerId);
+        return false;
+      }
+      remember(res, seat.name);
+      return true;
+    },
+    async leaveRoom() {
+      const room = get().room;
+      const res = await call('room:leave', {});
+      if (!res.ok) return get().toast(res.error);
+      if (room) forgetSeat(room.code, room.you);
+      clearCurrent();
+      setUrlRoom(null);
+      set({ room: null, update: null, selectedCard: null, choice: null });
+    },
+    async updateSettings(patch) {
+      const res = await call('room:settings', patch);
+      if (!res.ok) get().toast(res.error);
+    },
+    async startGame() {
+      const res = await call('game:start', {});
+      if (!res.ok) get().toast(res.error);
+    },
+    async send(action) {
+      set({ busy: true });
+      const res = await call('game:intent', { action });
+      set({ busy: false });
+      if (!res.ok) {
+        get().toast(res.error);
+        return false;
+      }
+      set({ selectedCard: null, choice: null });
+      return true;
+    },
+    async rematch() {
+      const res = await call('game:rematch', {});
+      if (!res.ok) get().toast(res.error);
+    },
+  };
+});
+
+// ---- Socket wiring ----------------------------------------------------------
+
+async function autoRejoin() {
+  const app = useApp.getState();
+  const cur = currentSeat();
+  const urlCode = new URL(window.location.href).searchParams.get('room')?.toUpperCase() ?? null;
+  let ok = false;
+  // Only this tab's own seat rejoins automatically (a refresh or dropped connection). A fresh tab
+  // shows "Rejoin as …" buttons on the home screen instead, so several tabs in one browser can
+  // be different players.
+  if (cur && (!urlCode || urlCode === cur.code)) ok = await app.rejoin(cur);
+  if (!ok && cur) clearCurrent();
+  useApp.setState({ restoring: false });
+}
+
+socket.on('connect', () => {
+  useApp.setState({ connected: true });
+  void autoRejoin();
+});
+socket.on('disconnect', () => useApp.setState({ connected: false }));
+socket.on('room:state', (room) => {
+  useApp.setState((s) => ({ room, update: room.status === 'lobby' ? null : s.update }));
+});
+socket.on('game:update', (update) => {
+  useApp.setState((s) => {
+    // Drop a stale selection if that card has left the hand.
+    const selectedCard = s.selectedCard !== null && update.view.hand.includes(s.selectedCard) ? s.selectedCard : null;
+    // Close a choice dialog whose options are no longer legal.
+    const choice = s.choice && s.choice.candidates.some((c) => update.legal.some((l) => JSON.stringify(l) === JSON.stringify(c))) ? s.choice : null;
+    return { update, selectedCard, choice };
+  });
+});
+socket.on('room:closed', ({ reason }) => {
+  const room = useApp.getState().room;
+  if (room) forgetSeat(room.code, room.you);
+  clearCurrent();
+  setUrlRoom(null);
+  useApp.setState({ room: null, update: null, selectedCard: null, choice: null });
+  useApp.getState().toast(reason, 'info');
+});
