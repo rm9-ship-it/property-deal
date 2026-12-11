@@ -132,7 +132,10 @@ export interface PublicPlayer {
   id: PlayerId;
   name: string;
   handCount: number;
+  /** Your own bank cards. Empty for opponents until the game is over: money is hidden. */
   bank: number[];
+  /** Number of cards in this player's bank (always visible). */
+  bankCount: number;
   sets: PropertySet[];
 }
 

@@ -34,6 +34,8 @@ export interface Room {
   status: 'lobby' | 'playing' | 'finished';
   game: GameRecord | null;
   gameNumber: number;
+  /** Games won in this room, by player: the head-to-head score across rematches. */
+  wins: Record<PlayerId, number>;
   timer: TimerState | null;
   createdAt: number;
   updatedAt: number;

@@ -187,7 +187,7 @@ function render() {
       const complete = s.cards.length >= size;
       return `<div class="chip ${complete ? 'complete' : ''}" style="border-left:6px solid ${COLOURS[s.colour]?.hex}">${s.id} ${colourName(s.colour)} ${s.cards.length}/${size}: ${s.cards.map((c) => esc(CARDS[c]?.name ?? c)).join(', ')}${s.house !== null ? ' +House' : ''}${s.hotel !== null ? ' +Big House' : ''}</div>`;
     }).join('');
-    return `<div class="player ${p.id === v.turn.playerId ? 'turn' : ''}"><strong>${esc(p.name)}</strong>${p.id === v.you ? ' (you)' : ''}<br>hand ${p.handCount} · bank $${bank}M<br>${sets || '<span class="muted">no properties</span>'}</div>`;
+    return `<div class="player ${p.id === v.turn.playerId ? 'turn' : ''}"><strong>${esc(p.name)}</strong>${p.id === v.you ? ' (you)' : ''}<br>hand ${p.handCount} · bank ${p.id === v.you || v.winner ? `$${bank}M` : `${p.bankCount} cards`}<br>${sets || '<span class="muted">no properties</span>'}</div>`;
   }).join('');
   $('hand').innerHTML = v.hand.map((c) => `<span class="chip">${esc(cardName(c))}</span>`).join('') || '<span class="muted">empty</span>';
   $('legal').innerHTML = '';

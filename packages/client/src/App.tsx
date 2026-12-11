@@ -1,4 +1,6 @@
+import { DEFAULT_CONFIG, makeConfig } from '@property-deal/shared';
 import { useApp } from './store';
+import { Rules } from './components/Rules';
 import { Home } from './components/Home';
 import { Lobby } from './components/Lobby';
 import { Table } from './components/Table';
@@ -10,6 +12,10 @@ export function App() {
   const connected = useApp((s) => s.connected);
   const toasts = useApp((s) => s.toasts);
   const dismiss = useApp((s) => s.dismissToast);
+  const rulesOpen = useApp((s) => s.rulesOpen);
+  const toggleRules = useApp((s) => s.toggleRules);
+  // The rules show this game's settings: the game's own, else the room's, else the defaults.
+  const config = update?.view.config ?? (room ? makeConfig(room.settings.houseRules) : DEFAULT_CONFIG);
 
   let screen;
   if (restoring && !room) screen = <div className="loading">Connecting…</div>;
@@ -26,6 +32,7 @@ export function App() {
         </div>
       )}
       {screen}
+      {rulesOpen && <Rules config={config} onClose={() => toggleRules(false)} />}
       <div className="toasts" aria-live="assertive">
         {toasts.map((t) => (
           <button key={t.id} className={`toast toast-${t.kind}`} onClick={() => dismiss(t.id)}>

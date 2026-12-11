@@ -31,6 +31,11 @@ export function ownerOfCard(view: PlayerView, cardId: number): PublicPlayer | un
   return view.players.find((p) => p.sets.some((s) => s.cards.includes(cardId)));
 }
 
+/** "3 cards": how much is in an opponent's bank is hidden, only the card count shows. */
+export function bankCards(n: number): string {
+  return `${n} card${n === 1 ? '' : 's'}`;
+}
+
 export function bankTotal(p: PublicPlayer): number {
   return p.bank.reduce((s, c) => s + card(c).value, 0);
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { card, COLOUR_INFO, type Action, type Colour, type PlayerView } from '@property-deal/shared';
 import { nextStep, type Chosen, type Field, type FieldValue } from '../game/choices';
-import { bankTotal, colourName, findSet, money, ownerOfCard, playerName, setRent, textOn } from '../game/describe';
+import { bankCards, colourName, findSet, money, ownerOfCard, playerName, setRent, textOn } from '../game/describe';
 import { useApp } from '../store';
 import { Card } from './Card';
 import { Modal } from './Modal';
@@ -148,7 +148,7 @@ function OptionLabel({
           <strong>{playerName(view, value as string)}</strong>
           {p && (
             <span className="muted">
-              bank {money(bankTotal(p))} · {p.sets.length} set{p.sets.length === 1 ? '' : 's'}
+              {bankCards(p.bankCount)} in bank · {p.sets.length} set{p.sets.length === 1 ? '' : 's'}
             </span>
           )}
         </span>

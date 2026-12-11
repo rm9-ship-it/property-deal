@@ -4,8 +4,9 @@ import { playsLeft } from './util.js';
 export const VIEW_LOG_LIMIT = 100;
 
 /**
- * Personalised view for one player: their own hand, opponents' hand counts,
- * everything public on the table. The deck order is never included.
+ * Personalised view for one player: their own hand and bank, opponents' hand and bank
+ * card counts, and everything public on the table. Opponents' bank cards (so how much money
+ * they have) are only revealed once the game is over. The deck order is never included.
  */
 export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView {
   const me = state.players.find((p) => p.id === playerId);
@@ -17,7 +18,8 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
       id: p.id,
       name: p.name,
       handCount: p.hand.length,
-      bank: [...p.bank],
+      bank: p.id === playerId || state.winner ? [...p.bank] : [],
+      bankCount: p.bank.length,
       sets: p.sets.map((s) => ({ ...s, cards: [...s.cards] })),
     })),
     hand: me ? [...me.hand] : [],

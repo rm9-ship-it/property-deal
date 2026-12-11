@@ -5,6 +5,7 @@ import { clearCurrent, currentSeat, forgetSeat, saveSeat, type SavedSeat } from 
 import { soundFor, yourTurnStarted } from './fx/effects';
 import { isMuted, playSound, setMuted } from './fx/sound';
 import { buzz } from './fx/device';
+import { recordGame } from './net/record';
 
 export interface Toast {
   id: number;
@@ -27,7 +28,8 @@ interface AppState {
   toasts: Toast[];
   selectedCard: number | null;
   choice: ChoiceRequest | null;
-  logOpen: boolean;
+  /** The How to play / how to win sheet. */
+  rulesOpen: boolean;
   busy: boolean;
   muted: boolean;
   /** Changes each time your turn starts, to replay the "Your turn" flash. */
@@ -40,7 +42,7 @@ interface AppState {
   dismissToast(id: number): void;
   select(card: number | null): void;
   openChoice(req: ChoiceRequest | null): void;
-  toggleLog(open?: boolean): void;
+  toggleRules(open?: boolean): void;
 
   createRoom(name: string): Promise<boolean>;
   joinRoom(code: string, name: string): Promise<boolean>;
@@ -75,7 +77,7 @@ export const useApp = create<AppState>((set, get) => {
     toasts: [],
     selectedCard: null,
     choice: null,
-    logOpen: false,
+    rulesOpen: false,
     busy: false,
     muted: isMuted(),
     turnFlash: 0,
@@ -100,8 +102,8 @@ export const useApp = create<AppState>((set, get) => {
     openChoice(req) {
       set({ choice: req });
     },
-    toggleLog(open) {
-      set((s) => ({ logOpen: open ?? !s.logOpen }));
+    toggleRules(open) {
+      set((s) => ({ rulesOpen: open ?? !s.rulesOpen }));
     },
 
     async createRoom(name) {
@@ -201,6 +203,18 @@ socket.on('game:update', (update) => {
   if (yourTurnStarted(comparable, update.view)) {
     buzz([70, 60, 70]);
     useApp.setState((s) => ({ turnFlash: s.turnFlash + 1 }));
+  }
+  // Count a finished game in this device's head-to-head record (once per game, even after a reload).
+  const room = useApp.getState().room;
+  const { winner, players, you } = update.view;
+  if (winner && room) {
+    const name = (id: string) => players.find((p) => p.id === id)?.name ?? '';
+    recordGame(
+      `${room.code}:${room.gameNumber}`,
+      winner === you,
+      name(winner),
+      players.filter((p) => p.id !== you).map((p) => p.name),
+    );
   }
   useApp.setState((s) => {
     // Drop a stale selection if that card has left the hand.

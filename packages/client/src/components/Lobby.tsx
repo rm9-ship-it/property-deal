@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { MAX_PLAYERS, MIN_PLAYERS, TURN_TIMER_OPTIONS, type HouseRules, type RoomView } from '@property-deal/shared';
 import { useApp } from '../store';
+import { RecordVs, RoomScore } from './Scores';
 
 const RULES: { key: keyof HouseRules; label: string; help: string; options: { value: HouseRules[keyof HouseRules]; label: string }[] }[] = [
   {
@@ -65,6 +66,7 @@ export function Lobby({ room }: { room: RoomView }) {
   const updateSettings = useApp((s) => s.updateSettings);
   const startGame = useApp((s) => s.startGame);
   const leaveRoom = useApp((s) => s.leaveRoom);
+  const toggleRules = useApp((s) => s.toggleRules);
   const [copied, setCopied] = useState(false);
   const isHost = room.hostId === room.you;
   const link = `${window.location.origin}/?room=${room.code}`;
@@ -111,6 +113,8 @@ export function Lobby({ room }: { room: RoomView }) {
             </li>
           ))}
         </ul>
+        <RoomScore room={room} />
+        <RecordVs room={room} />
 
         <h2>Settings</h2>
         <label className="setting">
@@ -163,9 +167,14 @@ export function Lobby({ room }: { room: RoomView }) {
         ) : (
           <p className="waiting center">Waiting for the host to start…</p>
         )}
-        <button className="btn btn-link" onClick={() => void leaveRoom()}>
-          Leave room
-        </button>
+        <div className="row center">
+          <button className="btn btn-link" onClick={() => toggleRules(true)}>
+            How to play
+          </button>
+          <button className="btn btn-link" onClick={() => void leaveRoom()}>
+            Leave room
+          </button>
+        </div>
       </div>
     </main>
   );

@@ -1,5 +1,5 @@
 import type { PlayerView, PublicPlayer, SeatView } from '@property-deal/shared';
-import { bankTotal, completeCount, money } from '../game/describe';
+import { bankCards, bankTotal, completeCount, money } from '../game/describe';
 import { Card, CardBack } from './Card';
 import { Flyer } from './Flyer';
 import { SetStack } from './SetStack';
@@ -25,8 +25,8 @@ export function OpponentArea({ view, player, seat }: OpponentProps) {
         <span className="stat" title="Cards in hand">
           <CardBack size="xs" count={player.handCount} />
         </span>
-        <span className="stat bank-stat" title="Bank total">
-          🏦 {money(bankTotal(player))}
+        <span className="stat bank-stat" title="Cards in their bank (amounts are hidden)" aria-label={`${bankCards(player.bankCount)} in bank`}>
+          🏦 {bankCards(player.bankCount)}
         </span>
         <span className="stat" title="Complete sets">
           ★ {completeCount(view, player)}/{view.config.setsToWin}

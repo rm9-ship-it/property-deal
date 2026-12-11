@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { card, type GameUpdate, type LogEntry, type PlayerView, type RoomView } from '@property-deal/shared';
+import { card, type GameUpdate, type PlayerView, type RoomView } from '@property-deal/shared';
 import { movesForWild } from '../game/choices';
 import { bankTotal, completeCount, money, playerName, waitingLines } from '../game/describe';
 import { playSound } from '../fx/sound';
@@ -12,6 +12,7 @@ import { Flyer } from './Flyer';
 import { Hand } from './Hand';
 import { MyArea, OpponentArea } from './PlayerArea';
 import { Prompts } from './Prompts';
+import { RecordVs, RoomScore } from './Scores';
 
 /** A colour per seat, used for log entries and the win screen. */
 const SEAT_COLOURS = ['#f5b942', '#5cc8ff', '#ff86b0', '#9be564', '#c9a2ff'];
@@ -40,8 +41,7 @@ export function Table({ room, update }: { room: RoomView; update: GameUpdate }) 
   const busy = useApp((s) => s.busy);
   const openChoice = useApp((s) => s.openChoice);
   const choice = useApp((s) => s.choice);
-  const toggleLog = useApp((s) => s.toggleLog);
-  const logOpen = useApp((s) => s.logOpen);
+  const toggleRules = useApp((s) => s.toggleRules);
   const muted = useApp((s) => s.muted);
   const toggleMute = useApp((s) => s.toggleMute);
   const turnFlash = useApp((s) => s.turnFlash);
@@ -116,9 +116,9 @@ export function Table({ room, update }: { room: RoomView; update: GameUpdate }) 
         <button className="btn btn-ghost btn-icon" onClick={toggleMute} aria-pressed={muted} title={muted ? 'Sound off' : 'Sound on'} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}>
           {muted ? '🔇' : '🔊'}
         </button>
-        <button className="btn btn-ghost btn-log" onClick={() => toggleLog()} aria-expanded={logOpen} aria-label="Game log" title="Game log">
-          <span aria-hidden>📜</span>
-          <span className="hide-sm"> Log</span>
+        <button className="btn btn-ghost btn-log" onClick={() => toggleRules(true)} aria-label="How to play" title="How to play">
+          <span aria-hidden>❓</span>
+          <span className="hide-sm"> Rules</span>
         </button>
       </header>
 
@@ -169,7 +169,6 @@ export function Table({ room, update }: { room: RoomView; update: GameUpdate }) 
 
       {choice && <ChoiceDialog key={JSON.stringify(choice.candidates[0])} view={view} />}
       {!winner && <Prompts view={view} legal={legal} />}
-      <AnimatePresence>{logOpen && <LogPanel key="log" view={view} onClose={() => toggleLog(false)} />}</AnimatePresence>
       <AnimatePresence>
         {flash && !winner && (
           <motion.div
@@ -185,7 +184,7 @@ export function Table({ room, update }: { room: RoomView; update: GameUpdate }) 
           </motion.div>
         )}
       </AnimatePresence>
-      {winner && <WinScreen view={view} />}
+      {winner && <WinScreen view={view} room={room} />}
     </div>
   );
 }
@@ -195,60 +194,9 @@ function seatColour(view: PlayerView, id: string | undefined): string | undefine
   return i < 0 ? undefined : SEAT_COLOURS[i % SEAT_COLOURS.length];
 }
 
-function LogPanel({ view, onClose }: { view: PlayerView; onClose: () => void }) {
-  // Newest turn first; entries within a turn in the order they happened.
-  const turns = useMemo(() => {
-    const byTurn = new Map<number, LogEntry[]>();
-    for (const e of view.log) byTurn.set(e.turn, [...(byTurn.get(e.turn) ?? []), e]);
-    return [...byTurn.entries()].reverse();
-  }, [view.log]);
 
-  return (
-    <motion.aside
-      className="log-panel"
-      aria-label="Game log"
-      initial={{ x: '100%' }}
-      animate={{ x: 0 }}
-      exit={{ x: '100%' }}
-      transition={{ type: 'tween', duration: 0.22 }}
-    >
-      <header className="modal-head">
-        <h2>Game log</h2>
-        <button className="btn btn-ghost btn-small" onClick={onClose} aria-label="Close log">
-          ✕
-        </button>
-      </header>
-      <div className="log-legend">
-        {view.players.map((p) => (
-          <span key={p.id} className="log-who">
-            <span className="log-dot" style={{ background: seatColour(view, p.id) }} />
-            {playerName(view, p.id)}
-          </span>
-        ))}
-      </div>
-      <div className="log-scroll">
-        {turns.map(([turn, entries]) => (
-          <section key={turn} className="log-turn-group">
-            <h3 className="log-turn-head">{turn === 0 ? 'Deal' : `Turn ${turn}`}</h3>
-            <ol className="log-list">
-              {entries.map((e) => (
-                <li key={e.seq} className={e.actor === view.you ? 'mine' : ''}>
-                  <span className="log-dot" style={{ background: seatColour(view, e.actor) ?? 'transparent' }} />
-                  {e.text}
-                </li>
-              ))}
-            </ol>
-          </section>
-        ))}
-      </div>
-      <p className="muted small log-note">Showing the last {view.log.length} events.</p>
-    </motion.aside>
-  );
-}
-
-function WinScreen({ view }: { view: PlayerView }) {
+function WinScreen({ view, room }: { view: PlayerView; room: RoomView }) {
   const rematch = useApp((s) => s.rematch);
-  const toggleLog = useApp((s) => s.toggleLog);
   const winner = view.winner!;
   const youWon = winner === view.you;
 
@@ -295,12 +243,11 @@ function WinScreen({ view }: { view: PlayerView }) {
             </li>
           ))}
         </ol>
+        <RoomScore room={room} />
+        <RecordVs room={room} />
         <div className="row center">
           <button className="btn btn-primary" onClick={() => void rematch()}>
             Rematch
-          </button>
-          <button className="btn btn-ghost" onClick={() => toggleLog(true)}>
-            See the log
           </button>
         </div>
         <p className="muted small">Rematch takes everyone back to the lobby with the same seats. The host starts the next game.</p>

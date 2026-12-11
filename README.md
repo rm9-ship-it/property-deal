@@ -10,8 +10,8 @@ All names, card text and artwork are original. The game uses generic colour grou
 |---|---|---|
 | 1 | Pure rules engine and unit tests (`packages/shared`) | **Done**: 120 tests passing, 99% line coverage |
 | 2 | Server, rooms/lobby, real-time sync (`packages/server`) | **Done**: 27 tests passing, including a full 4-bot game over real sockets |
-| 3 | Playable UI (`packages/client`) | **Done**: React + Vite. Home, lobby, table, every choice dialog, payment picker, response prompts, discard, log, win screen, phone layout |
-| 4 | Polish (animations, sounds, reconnection, log, rematch) | **Done**: cards fly between zones, synthesised sounds with mute, "Your turn" flash, grouped log, reconnect banner, win screen with standings, deploy files for Render, Fly.io and Docker |
+| 3 | Playable UI (`packages/client`) | **Done**: React + Vite. Home, lobby, table, every choice dialog, payment picker, response prompts, discard, win screen, phone layout |
+| 4 | Polish (animations, sounds, reconnection, log, rematch) | **Done**: cards fly between zones, synthesised sounds with mute, "Your turn" flash, reconnect banner, win screen with standings, deploy files for Render, Fly.io and Docker |
 
 ## Requirements
 
@@ -44,9 +44,17 @@ Set `PORT` (default 3001) and `HOST` (default `0.0.0.0`) to change where the ser
 
 **Reconnecting:** refreshing a tab puts you back in your seat. A new tab, or a restarted browser, on the same room link offers **Rejoin as …** for any seat this browser held. It doesn't rejoin automatically, so several tabs in one browser can still be different players.
 
-**Sound and motion:** cards fly between your hand, bank, sets and the discard pile. Sound effects are synthesised in the browser, so there are no audio files. The 🔊 button in the top bar mutes them, and the setting is remembered. If your system has *reduce motion* turned on, cards jump into place instead of flying. **Log** opens the game log, grouped by turn and colour-coded by player.
+**Sound and motion:** cards fly between your hand, bank, sets and the discard pile. Sound effects are synthesised in the browser, so there are no audio files. The 🔊 button in the top bar mutes them, and the setting is remembered. If your system has *reduce motion* turned on, cards jump into place instead of flying.
 
 **Connection drops:** a banner shows while the game reconnects. Your seat is kept and you go straight back in. Other players see an *Offline* badge on your area. When the game ends, **Rematch** takes everyone back to the lobby with the same seats.
+
+**How to play:** the ❓ button in the top bar, and the **How to play** buttons on the home page and in the lobby, open the rules. They cover how to win (3 complete sets of different colours), a turn, paying, the property sets with their rent, every action card, and the house rules chosen for this game. The rules are built from the card catalogue and the room's settings, so they always match the game being played. There is no game log; the line in the middle of the table shows the latest thing that happened.
+
+**Hidden money:** you see your own bank, but for other players only the *number* of cards in their bank. The server leaves other players' bank cards out of each player's view entirely, so the amounts can't be read from the network either. Banking is logged as "put a card in their bank", without the amount. All banks are revealed on the win screen. Rent amounts and payments are still announced, as they are public events.
+
+**Scores:**
+- **Room score:** the room counts each player's wins across rematches. It shows in the lobby and on the win screen. It lasts as long as the room, so it's lost if the server restarts (for example when Render's free plan puts it to sleep).
+- **Head to head:** each phone also keeps its own all-time record in `localStorage`: your wins and losses against each opponent, matched by name. It shows on the home page and the win screen. When you win, it counts a win against every opponent in that game. When someone else wins, it counts a loss against them only. Each game is counted once, even after a reload.
 
 **On a phone:** the table fits on one portrait screen:
 - A one-line top bar, swipeable opponents, small piles, your bank as a fan, and your hand pinned to the bottom.
@@ -68,7 +76,7 @@ To play from phones on your Wi-Fi, run `npm run dev` and open `http://<your-PC's
 
 Each tab shows:
 - its own hand
-- every player's bank and property sets
+- your bank, other players' bank card counts, and every player's property sets
 - a list of **legal moves** you can click to send
 
 Payment and discard options in that list are examples only (a suggested payment, and paying everything). To send any other move, use **Send a custom intent**. Refresh a tab to see it reclaim its seat.

@@ -171,6 +171,37 @@ describe('game flow', () => {
     expect((await room(code)).gameNumber).toBe(2);
   });
 
+  it('counts each win once in the room score, kept across rematches', async () => {
+    const { code, host } = await lobby(2);
+    const winOnce = async () => {
+      await rooms.startGame(code, host.playerId, `seed-${Math.random()}`);
+      const r = await room(code);
+      const s = r.game!.state;
+      const active = s.players[s.turn.player]!;
+      // Give the active player three complete sets straight from the deck; the next action wins.
+      let n = 0;
+      for (const colour of ['brown', 'darkBlue', 'utility'] as const) {
+        const ids = CARDS.filter((c) => c.kind === 'property' && c.colour === colour).map((c) => c.id);
+        for (const p of s.players) p.hand = p.hand.filter((id) => !ids.includes(id));
+        s.deck = s.deck.filter((id) => !ids.includes(id));
+        active.sets.push({ id: `win${n++}`, colour, cards: ids, house: null, hotel: null });
+      }
+      await rooms.intent(code, active.id, { type: 'END_TURN' });
+      const after = await room(code);
+      expect(after.status).toBe('finished');
+      // A later (rejected) intent must not count the same win again.
+      await expect(rooms.intent(code, active.id, { type: 'END_TURN' })).rejects.toThrow();
+      await rooms.rematch(code, host.playerId);
+      return active.id;
+    };
+    const w1 = await winOnce();
+    const w2 = await winOnce();
+    const wins = RoomManager.roomView(await room(code), host.playerId).wins;
+    const expected: Record<string, number> = {};
+    for (const w of [w1, w2]) expected[w] = (expected[w] ?? 0) + 1;
+    expect(wins).toEqual(expected);
+  });
+
   it('replayGame reports an impossible log', () => {
     const bad: Action = { type: 'PLAY_BANK', card: 9999 };
     expect(() =>

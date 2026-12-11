@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { MAX_NAME_LENGTH, normaliseRoomCode } from '@property-deal/shared';
 import { recentSeats, seatsForRoom, type SavedSeat } from '../net/seats';
 import { useApp } from '../store';
+import { HeadToHeadList } from './Scores';
 
 const NAME_KEY = 'pd:name';
 
@@ -11,6 +12,7 @@ export function Home() {
   const rejoin = useApp((s) => s.rejoin);
   const connected = useApp((s) => s.connected);
   const toast = useApp((s) => s.toast);
+  const toggleRules = useApp((s) => s.toggleRules);
   const urlCode = new URL(window.location.href).searchParams.get('room')?.toUpperCase() ?? '';
   const [name, setName] = useState(() => localStorage.getItem(NAME_KEY) ?? '');
   const [code, setCode] = useState(urlCode);
@@ -120,6 +122,10 @@ export function Home() {
         )}
         {!connected && <p className="muted">Connecting to the server…</p>}
       </div>
+      <HeadToHeadList />
+      <button className="btn btn-secondary" onClick={() => toggleRules(true)}>
+        How to play
+      </button>
       <footer className="home-foot muted">An original card game. Rules are enforced automatically – just play.</footer>
     </main>
   );

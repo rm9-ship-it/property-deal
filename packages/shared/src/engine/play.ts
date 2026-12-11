@@ -49,7 +49,8 @@ export function playBank(state: GameState, actorId: PlayerId, cardId: number): v
   p.bank.push(cardId);
   state.turn.playsUsed++;
   const c = card(cardId);
-  addLog(state, `${p.name} banked ${c.kind === 'money' ? money(c.value) : `${c.name} as ${money(c.value)}`}`, p.id);
+  // The amount isn't logged: other players can't see how much money you have.
+  addLog(state, `${p.name} put a card in their bank`, p.id);
 }
 
 export function playProperty(state: GameState, actorId: PlayerId, cardId: number, colour: Colour, setId?: string): void {

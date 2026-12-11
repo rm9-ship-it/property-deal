@@ -30,6 +30,20 @@ describe('player view', () => {
     for (const id of hidden) expect(visibleIds.has(id)).toBe(false);
   });
 
+  it("hides opponents' bank cards (only the count) until the game is over", () => {
+    const s = structuredClone(state);
+    s.players[0]!.bank = [s.players[0]!.hand.pop()!];
+    s.players[1]!.bank = [s.players[1]!.hand.pop()!];
+    const v = getPlayerView(s, 'B');
+    const alex = v.players.find((p) => p.id === 'A')!;
+    expect(alex.bank).toEqual([]);
+    expect(alex.bankCount).toBe(1);
+    expect(JSON.stringify(v)).not.toContain(`"bank":[${s.players[0]!.bank[0]}]`);
+    expect(v.players.find((p) => p.id === 'B')!.bank).toEqual(s.players[1]!.bank);
+    s.winner = 'A';
+    expect(getPlayerView(s, 'B').players.find((p) => p.id === 'A')!.bank).toEqual(s.players[0]!.bank);
+  });
+
   it('includes turn info and the discard top', () => {
     const v = getPlayerView(state, 'A');
     expect(v.turn).toMatchObject({ playerId: 'A', playsLeft: 3, phase: 'play' });

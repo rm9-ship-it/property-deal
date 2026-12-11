@@ -16,7 +16,9 @@ function owners(view: PlayerView): Map<number, string> {
 }
 
 const cancels = (v: PlayerView) => v.pending?.targets.reduce((n, t) => n + t.cancels, 0) ?? 0;
-const bankCards = (v: PlayerView) => v.players.reduce((n, p) => n + p.bank.length, 0);
+const bankCards = (v: PlayerView) => v.players.reduce((n, p) => n + p.bankCount, 0);
+/** Cards each player holds on the table; opponents' bank cards are only counted (they are hidden). */
+const holdings = (v: PlayerView) => v.players.map((p) => p.bankCount + p.sets.reduce((m, s) => m + s.cards.length + (s.house !== null ? 1 : 0) + (s.hotel !== null ? 1 : 0), 0));
 const setCards = (v: PlayerView) => v.players.reduce((n, p) => n + p.sets.reduce((m, s) => m + s.cards.length + (s.house !== null ? 1 : 0) + (s.hotel !== null ? 1 : 0), 0), 0);
 
 /** True when this update starts your turn. */
@@ -49,6 +51,13 @@ export function soundFor(prev: PlayerView | null, next: PlayerView): SoundName |
   for (const [id, owner] of after) {
     const was = before.get(id);
     if (was !== undefined && was !== owner) return prev.pending?.effect.type === 'debt' ? 'coin' : 'steal';
+  }
+
+  // A debt was settled with cards nobody else can see (bank to bank): holdings changed hands.
+  if (prev.pending?.effect.type === 'debt') {
+    const a = holdings(prev);
+    const b = holdings(next);
+    if (a.some((n, i) => n !== b[i])) return 'coin';
   }
 
   if (yourTurnStarted(prev, next)) return 'turn';

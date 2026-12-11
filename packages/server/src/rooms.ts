@@ -144,6 +144,7 @@ export class RoomManager {
       status: 'lobby',
       game: null,
       gameNumber: 0,
+      wins: {},
       timer: null,
       createdAt: now,
       updatedAt: now,
@@ -267,7 +268,10 @@ export class RoomManager {
     if (!r.ok) fail(r.error);
     game.state = r.ok ? r.state : game.state;
     game.actions.push({ actor, action, at: this.now() });
-    if (game.state.winner) room.status = 'finished';
+    if (game.state.winner && room.status !== 'finished') {
+      room.wins = { ...room.wins, [game.state.winner]: (room.wins?.[game.state.winner] ?? 0) + 1 };
+      room.status = 'finished';
+    }
     this.syncTimer(room);
   }
 
@@ -411,6 +415,7 @@ export class RoomManager {
           }
         : null,
       gameNumber: room.gameNumber,
+      wins: { ...(room.wins ?? {}) },
     };
   }
 

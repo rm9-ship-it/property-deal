@@ -45,6 +45,8 @@ export interface RoomView {
   timer: TimerView | null;
   /** How many games this room has played. */
   gameNumber: number;
+  /** Games won in this room so far, by player id (head-to-head score across rematches). */
+  wins: Record<PlayerId, number>;
 }
 
 export interface GameUpdate {

@@ -84,7 +84,14 @@ describe('sound effects from view changes', () => {
     const v = base();
     const banked = clone(v);
     banked.players[0]!.bank.push(5);
+    banked.players[0]!.bankCount++;
     expect(soundFor(v, banked)).toBe('bank');
+
+    // An opponent banking: their cards are hidden, only the count changes.
+    const theyBanked = clone(v);
+    theyBanked.players[1]!.bankCount++;
+    expect(theyBanked.players[1]!.bank).toEqual([]);
+    expect(soundFor(v, theyBanked)).toBe('bank');
 
     const placed = clone(v);
     placed.players[0]!.sets.push({ id: 's1', colour: 'red', cards: [40], house: null, hotel: null });
