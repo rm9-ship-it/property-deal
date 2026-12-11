@@ -1,6 +1,8 @@
 import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import {
   applyAction,
+  BOT_NAMES,
+  chooseBotAction,
   cleanName,
   createGame,
   DEFAULT_ROOM_SETTINGS,
@@ -45,6 +47,8 @@ export interface RoomManagerOptions {
   /** Turn time left after a response pause is never less than this many timer units. */
   minResumeUnits?: number;
   now?: () => number;
+  /** Pause before each computer-player move, so people can follow it. Tests shrink this. */
+  botDelayMs?: number;
   /** Called after every change so the transport layer can push views. */
   onChange?: (room: Room) => void;
   /** Called when a player loses their seat (left, or lobby seat expired). */
@@ -65,6 +69,8 @@ export class RoomManager {
   private locks = new Map<string, Promise<unknown>>();
   private timers = new Map<string, ReturnType<typeof setTimeout>>();
   private seatExpiry = new Map<string, ReturnType<typeof setTimeout>>();
+  private botTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private readonly botDelay: number;
   private readonly unit: number;
   private readonly lobbyGrace: number;
   private readonly idleMs: number;
@@ -76,6 +82,7 @@ export class RoomManager {
     private opts: RoomManagerOptions = {},
   ) {
     this.unit = opts.timerUnitMs ?? 1000;
+    this.botDelay = opts.botDelayMs ?? 900;
     this.lobbyGrace = opts.lobbySeatGraceMs ?? 60_000;
     this.idleMs = opts.idleRoomMs ?? 30 * 60_000;
     this.minResume = opts.minResumeUnits ?? 10;
@@ -204,11 +211,12 @@ export class RoomManager {
   private async removeSeat(room: Room, playerId: PlayerId, reason: string): Promise<void> {
     room.seats = room.seats.filter((s) => s.playerId !== playerId);
     this.opts.onRemoved?.(room.code, playerId, reason);
-    if (room.seats.length === 0) {
+    // A room with only computer players left is closed.
+    if (!room.seats.some((s) => !s.bot)) {
       await this.deleteRoom(room.code);
       return;
     }
-    if (room.hostId === playerId) room.hostId = (room.seats.find((s) => s.connected) ?? room.seats[0]!).playerId;
+    if (room.hostId === playerId) room.hostId = (room.seats.find((s) => s.connected && !s.bot) ?? room.seats.find((s) => !s.bot)!).playerId;
   }
 
   async leave(code: string, playerId: PlayerId): Promise<void> {
@@ -216,6 +224,28 @@ export class RoomManager {
       this.requireSeat(room, playerId);
       if (room.status === 'playing') fail("You can't leave a game in progress");
       await this.removeSeat(room, playerId, 'You left the room');
+    });
+  }
+
+  /** Host only, in the lobby: add a computer player with a free name. */
+  async addBot(code: string, playerId: PlayerId): Promise<void> {
+    await this.withRoom(code, (room) => {
+      this.requireHost(room, playerId);
+      if (room.status !== 'lobby') fail('Computer players can only be added in the lobby');
+      if (room.seats.length >= MAX_PLAYERS) fail('That room is full');
+      const taken = new Set(room.seats.map((s) => s.name.toLowerCase()));
+      const name = BOT_NAMES.find((n) => !taken.has(n.toLowerCase())) ?? fail('No more computer players available');
+      room.seats.push({ ...this.newSeat(name), connected: true, bot: true });
+    });
+  }
+
+  /** Host only, in the lobby: remove a computer player. */
+  async removeBot(code: string, playerId: PlayerId, botId: unknown): Promise<void> {
+    await this.withRoom(code, async (room) => {
+      this.requireHost(room, playerId);
+      if (room.status !== 'lobby') fail('Computer players can only be removed in the lobby');
+      const seat = room.seats.find((s) => s.playerId === botId && s.bot) ?? fail('That is not a computer player');
+      await this.removeSeat(room, seat.playerId, 'Removed');
     });
   }
 
@@ -251,6 +281,7 @@ export class RoomManager {
       room.timer = null;
       for (const s of room.seats) this.clearSeatExpiry(code, s.playerId);
       this.syncTimer(room);
+      this.syncBots(room);
     });
   }
 
@@ -273,6 +304,51 @@ export class RoomManager {
       room.status = 'finished';
     }
     this.syncTimer(room);
+    this.syncBots(room);
+  }
+
+  // -------------------------------------------------------------------------
+  // Computer players
+  // -------------------------------------------------------------------------
+
+  /** After every change: if a computer player has something to do, schedule its move. */
+  private syncBots(room: Room): void {
+    const code = room.code;
+    clearTimeout(this.botTimers.get(code));
+    this.botTimers.delete(code);
+    const game = room.game;
+    if (!game || room.status !== 'playing') return;
+    const state = game.state;
+    if (!room.seats.some((s) => s.bot && legalActions(state, s.playerId).length > 0)) return;
+    const version = state.version;
+    this.botTimers.set(
+      code,
+      setTimeout(() => void this.fireBot(code, version).catch(() => undefined), this.botDelay),
+    );
+  }
+
+  private async fireBot(code: string, version: number): Promise<void> {
+    await this.withRoom(code, (room) => {
+      this.botTimers.delete(code);
+      const game = room.game;
+      if (room.status !== 'playing' || !game || game.state.version !== version) return;
+      for (const seat of room.seats) {
+        if (!seat.bot) continue;
+        const state = game.state;
+        const legal = legalActions(state, seat.playerId);
+        // The bot decides from its own view only: no other hands, no hidden bank amounts.
+        const choice = chooseBotAction(getPlayerView(state, seat.playerId), legal);
+        if (!choice) continue;
+        try {
+          this.apply(room, seat.playerId, choice);
+        } catch {
+          // Should never happen; fall back to a move the engine listed, so the game can't stall.
+          const fallback = legal.find((a) => a.type === 'END_TURN' || a.type === 'PAY' || (a.type === 'RESPOND' && !a.cancel)) ?? legal[0];
+          if (fallback) this.apply(room, seat.playerId, fallback);
+        }
+        return;
+      }
+    });
   }
 
   /** Back to the lobby with the same players, ready for the host to start again. */
@@ -352,6 +428,8 @@ export class RoomManager {
   async deleteRoom(code: string): Promise<void> {
     clearTimeout(this.timers.get(code));
     this.timers.delete(code);
+    clearTimeout(this.botTimers.get(code));
+    this.botTimers.delete(code);
     for (const [key, t] of this.seatExpiry) {
       if (key.startsWith(`${code}:`)) {
         clearTimeout(t);
@@ -368,7 +446,7 @@ export class RoomManager {
     for (const code of await this.store.codes()) {
       const room = await this.store.get(code);
       if (!room) continue;
-      const anyoneHere = room.seats.some((s) => s.connected);
+      const anyoneHere = room.seats.some((s) => s.connected && !s.bot);
       if (!anyoneHere && now - room.updatedAt > this.idleMs) {
         await this.deleteRoom(code);
         deleted.push(code);
@@ -381,6 +459,8 @@ export class RoomManager {
   dispose(): void {
     for (const t of this.timers.values()) clearTimeout(t);
     for (const t of this.seatExpiry.values()) clearTimeout(t);
+    for (const t of this.botTimers.values()) clearTimeout(t);
+    this.botTimers.clear();
     this.timers.clear();
     this.seatExpiry.clear();
   }
@@ -404,7 +484,7 @@ export class RoomManager {
       code: room.code,
       you: playerId,
       hostId: room.hostId,
-      seats: room.seats.map((s) => ({ playerId: s.playerId, name: s.name, connected: s.connected })),
+      seats: room.seats.map((s) => ({ playerId: s.playerId, name: s.name, connected: s.connected, ...(s.bot ? { bot: true } : {}) })),
       settings: room.settings,
       status: room.status,
       timer: t

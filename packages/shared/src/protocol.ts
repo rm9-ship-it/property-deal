@@ -25,6 +25,8 @@ export interface SeatView {
   playerId: PlayerId;
   name: string;
   connected: boolean;
+  /** A computer player. */
+  bot?: boolean;
 }
 
 export interface TimerView {
@@ -70,6 +72,9 @@ export interface ClientToServerEvents {
   'room:leave': (payload: Record<string, never>, ack: Ack) => void;
   'room:settings': (payload: { turnTimerSec?: number; houseRules?: Partial<HouseRules> }, ack: Ack) => void;
   'game:start': (payload: Record<string, never>, ack: Ack) => void;
+  /** Host only, in the lobby: add a computer player, or remove one (playerId). */
+  'room:addBot': (payload: Record<string, never>, ack: Ack) => void;
+  'room:removeBot': (payload: { playerId: string }, ack: Ack) => void;
   'game:intent': (payload: { action: Action }, ack: Ack) => void;
   'game:rematch': (payload: Record<string, never>, ack: Ack) => void;
 }

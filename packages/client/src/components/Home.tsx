@@ -8,6 +8,7 @@ const NAME_KEY = 'pd:name';
 
 export function Home() {
   const createRoom = useApp((s) => s.createRoom);
+  const playSolo = useApp((s) => s.playSolo);
   const joinRoom = useApp((s) => s.joinRoom);
   const rejoin = useApp((s) => s.rejoin);
   const connected = useApp((s) => s.connected);
@@ -48,7 +49,7 @@ export function Home() {
           <span className="mini blue" />
         </div>
         <h1>Property Deal</h1>
-        <p className="tagline">Collect three full property sets before your friends do. 2–4 players, each on their own device.</p>
+        <p className="tagline">Collect three full property sets before your friends do. 2–4 players, each on their own device, or you against the computer.</p>
       </div>
 
       <div className="panel">
@@ -77,6 +78,11 @@ export function Home() {
         {!urlCode && (
           <button className={`btn ${recent.length > 0 ? 'btn-secondary' : 'btn-primary'} btn-wide`} disabled={!nameOk || busy || !connected} onClick={() => go(() => createRoom(name))}>
             Create a new room
+          </button>
+        )}
+        {!urlCode && (
+          <button className="btn btn-secondary btn-wide" disabled={!nameOk || busy || !connected} onClick={() => go(() => playSolo(name))}>
+            🤖 Play against the computer
           </button>
         )}
 

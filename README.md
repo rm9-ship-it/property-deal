@@ -48,6 +48,16 @@ Set `PORT` (default 3001) and `HOST` (default `0.0.0.0`) to change where the ser
 
 **Connection drops:** a banner shows while the game reconnects. Your seat is kept and you go straight back in. Other players see an *Offline* badge on your area. When the game ends, **Rematch** takes everyone back to the lobby with the same seats.
 
+**Playing against the computer:** on the home page, enter your name and tap **🤖 Play against the computer**. That creates a room with one computer player (Robo Rita) and starts the game straight away. When the game ends, **Play again** starts the next one. In any lobby, the host can also **🤖 Add a computer player**, up to 4 seats in total, and mix them with friends. The host can remove a computer player with its ✕ button.
+
+How the computer plays:
+- **It runs on the server** (`chooseBotAction` in `packages/shared/src/bot.ts`), with a short pause before each move so you can follow it.
+- **It decides only from what its own seat could see:** its own hand, the table, and other players' bank card counts. It never sees your hand or how much money you have.
+- **Its moves go through the same rule checks as yours,** so it can't cheat.
+- **Its strategy** is to complete sets and steal ones that would help it, charge the biggest rent it can, keep Say No for big threats, and discard what it values least.
+
+Games against the computer count towards the room score and the head-to-head record like any other game.
+
 **How to play:** the ❓ button in the top bar, and the **How to play** buttons on the home page and in the lobby, open the rules. They cover how to win (3 complete sets of different colours), a turn, paying, the property sets with their rent, every action card, and the house rules chosen for this game. The rules are built from the card catalogue and the room's settings, so they always match the game being played. There is no game log; the line in the middle of the table shows the latest thing that happened.
 
 **Hidden money:** you see your own bank, but for other players only the *number* of cards in their bank. The server leaves other players' bank cards out of each player's view entirely, so the amounts can't be read from the network either. Banking is logged as "put a card in their bank", without the amount. All banks are revealed on the win screen. Rent amounts and payments are still announced, as they are public events.
@@ -130,7 +140,8 @@ The client never builds a move by itself. The server sends a list of legal moves
 | `room:join { code, name?, token? }` | With a token: reclaim your seat. Without: take a new seat (lobby only, max 4, unique names). |
 | `room:leave {}` | Lobby or finished games only |
 | `room:settings { turnTimerSec?, houseRules? }` | Host only, not mid-game |
-| `game:start {}` | Host only, 2–4 players. The seating order is shuffled. |
+| `room:addBot {}` / `room:removeBot { playerId }` | Host only, lobby only: add or remove a computer player |
+| `game:start {}` | Host only, 2–4 players (computer players count). The seating order is shuffled. |
 | `game:intent { action }` | Any move: see `Action` in `packages/shared/src/types.ts` |
 | `game:rematch {}` | After a win, anyone can return the room to the lobby. The host then starts again. |
 
@@ -220,6 +231,7 @@ Room and session behaviour:
 `packages/server/src/__tests__/` contains:
 
 - `rooms.test.ts`: the room manager with a fake clock. Covers codes, names, capacity, tokens, host-only actions, leaving and host hand-over, lobby seat expiry, idle-room sweeping, replaying the action log, the turn timer (expiry, pausing for responses, resuming, stale timers) and rematch.
+- `bots.test.ts`: computer players. Covers adding and removing them (host only, lobby only, distinct names), a human and a computer playing a whole game, two computers finishing a game, the move delay, and rooms with only computers left being closed and swept.
 - `socket.test.ts`: a real server with `socket.io-client`s. Covers joining and leaving, hidden information (no other hands, deck or tokens in any message), malformed, illegal and out-of-turn intents, reconnecting by token, two tabs on one seat, timer expiry, and **four bots playing a complete game to a winner, then a rematch**.
 
 `packages/client/src/game/choices.test.ts` covers turning legal moves into choices. `packages/client/src/fx/effects.test.ts` covers picking the right sound for each change: win, loss, your turn, being targeted, Say No, payment, steal, bank, place and draw.
@@ -235,6 +247,7 @@ Room and session behaviour:
 - `noway.test.ts`: chains of 1–4, house rules, multi-target debts resolved independently, timeouts
 - `win-and-buildings.test.ts`: wins mid-turn, on receiving payment, on a wild move, by a non-active player; orphaned buildings under each house rule
 - `view.test.ts`: hidden information
+- `bot.test.ts`: the computer player makes only legal moves and finishes games, beats a random player, completes sets, says no to a Deal Break, keeps its best cards when discarding, and only ever sees its own view
 - `fuzz.test.ts`: 500 seeded random games plus each house-rule variant. It checks card conservation and set invariants after every step, and that `legalActions` never offers an illegal move.
 
 ## Deployment

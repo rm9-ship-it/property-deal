@@ -45,6 +45,10 @@ interface AppState {
   toggleRules(open?: boolean): void;
 
   createRoom(name: string): Promise<boolean>;
+  /** Single player: a new room with one computer opponent, started straight away. */
+  playSolo(name: string): Promise<boolean>;
+  addBot(): Promise<void>;
+  removeBot(playerId: string): Promise<void>;
   joinRoom(code: string, name: string): Promise<boolean>;
   rejoin(seat: SavedSeat): Promise<boolean>;
   leaveRoom(): Promise<void>;
@@ -111,6 +115,22 @@ export const useApp = create<AppState>((set, get) => {
       if (!res.ok) return get().toast(res.error), false;
       remember(res, name.trim());
       return true;
+    },
+    async playSolo(name) {
+      if (!(await get().createRoom(name))) return false;
+      const added = await call('room:addBot', {});
+      if (!added.ok) return get().toast(added.error), false;
+      const started = await call('game:start', {});
+      if (!started.ok) return get().toast(started.error), false;
+      return true;
+    },
+    async addBot() {
+      const res = await call('room:addBot', {});
+      if (!res.ok) get().toast(res.error);
+    },
+    async removeBot(playerId) {
+      const res = await call('room:removeBot', { playerId });
+      if (!res.ok) get().toast(res.error);
     },
     async joinRoom(code, name) {
       const res = await call<JoinResult>('room:join', { code, name });
@@ -188,7 +208,8 @@ socket.on('connect', () => {
 socket.on('disconnect', () => useApp.setState({ connected: false, wasOffline: true }));
 socket.on('room:state', (room) => {
   const prev = useApp.getState().room;
-  if (prev && prev.code === room.code && prev.status === 'finished' && room.status === 'lobby') {
+  const soloRoom = room.seats.every((s) => s.bot || s.playerId === room.you);
+  if (prev && prev.code === room.code && prev.status === 'finished' && room.status === 'lobby' && !soloRoom) {
     useApp.getState().toast('Back in the lobby for a rematch. The host starts the next game.', 'info');
   }
   useApp.setState((s) => ({ room, update: room.status === 'lobby' ? null : s.update }));

@@ -197,6 +197,13 @@ function seatColour(view: PlayerView, id: string | undefined): string | undefine
 
 function WinScreen({ view, room }: { view: PlayerView; room: RoomView }) {
   const rematch = useApp((s) => s.rematch);
+  const startGame = useApp((s) => s.startGame);
+  // Against computers only (and you're the host): go straight into the next game.
+  const solo = room.hostId === room.you && room.seats.every((s) => s.bot || s.playerId === room.you);
+  const playAgain = async () => {
+    await rematch();
+    if (solo) await startGame();
+  };
   const winner = view.winner!;
   const youWon = winner === view.you;
 
@@ -246,11 +253,11 @@ function WinScreen({ view, room }: { view: PlayerView; room: RoomView }) {
         <RoomScore room={room} />
         <RecordVs room={room} />
         <div className="row center">
-          <button className="btn btn-primary" onClick={() => void rematch()}>
-            Rematch
+          <button className="btn btn-primary" onClick={() => void playAgain()}>
+            {solo ? 'Play again' : 'Rematch'}
           </button>
         </div>
-        <p className="muted small">Rematch takes everyone back to the lobby with the same seats. The host starts the next game.</p>
+        {!solo && <p className="muted small">Rematch takes everyone back to the lobby with the same seats. The host starts the next game.</p>}
       </motion.div>
     </div>
   );

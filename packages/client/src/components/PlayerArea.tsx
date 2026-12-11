@@ -18,7 +18,10 @@ export function OpponentArea({ view, player, seat }: OpponentProps) {
     <section className={`opponent ${isTurn ? 'is-turn' : ''} ${waiting ? 'is-waiting' : ''}`} aria-label={`${player.name}'s area`}>
       <header className="opponent-head">
         <span className={`dot ${seat?.connected === false ? 'off' : 'on'}`} title={seat?.connected === false ? 'Disconnected' : 'Connected'} />
-        <strong className="opponent-name">{player.name}</strong>
+        <strong className="opponent-name">
+          {seat?.bot && <span aria-label="Computer player">🤖 </span>}
+          {player.name}
+        </strong>
         {isTurn && <span className="badge turn-badge">Turn</span>}
         {seat?.connected === false && <span className="badge offline-badge">Offline</span>}
         <span className="spacer" />

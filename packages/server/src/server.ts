@@ -198,6 +198,22 @@ export function createGameServer(opts: GameServerOptions = {}): GameServer {
     );
 
     socket.on(
+      'room:addBot',
+      safe(socket, async () => {
+        const { code, playerId } = requireSeat(socket);
+        await rooms.addBot(code, playerId);
+      }),
+    );
+
+    socket.on(
+      'room:removeBot',
+      safe<{ playerId: string }, object>(socket, async (p) => {
+        const { code, playerId } = requireSeat(socket);
+        await rooms.removeBot(code, playerId, p?.playerId);
+      }),
+    );
+
+    socket.on(
       'game:intent',
       safe<{ action: unknown }, object>(socket, async (p) => {
         const { code, playerId } = requireSeat(socket);

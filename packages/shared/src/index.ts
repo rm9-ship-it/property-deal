@@ -9,3 +9,4 @@ export { getPlayerView } from './engine/view.js';
 export { legalActions } from './engine/legal.js';
 export { payableCards, payableTotal, suggestPayment } from './engine/pending.js';
 export { isComplete, isOpen, isRentable, rentFor, completeColourCount, setSize } from './engine/sets.js';
+export { chooseBotAction, BOT_NAMES } from './bot.js';

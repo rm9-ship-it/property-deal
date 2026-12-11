@@ -7,6 +7,8 @@ export interface Seat {
   token: string;
   connected: boolean;
   disconnectedAt: number | null;
+  /** A computer player: always connected, moves chosen by the server (chooseBotAction). */
+  bot?: boolean;
 }
 
 /** Everything needed to rebuild a game: seed + config + seats + action log. `state` is a cache. */

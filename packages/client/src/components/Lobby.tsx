@@ -67,6 +67,8 @@ export function Lobby({ room }: { room: RoomView }) {
   const startGame = useApp((s) => s.startGame);
   const leaveRoom = useApp((s) => s.leaveRoom);
   const toggleRules = useApp((s) => s.toggleRules);
+  const addBot = useApp((s) => s.addBot);
+  const removeBot = useApp((s) => s.removeBot);
   const [copied, setCopied] = useState(false);
   const isHost = room.hostId === room.you;
   const link = `${window.location.origin}/?room=${room.code}`;
@@ -102,9 +104,15 @@ export function Lobby({ room }: { room: RoomView }) {
           {room.seats.map((s) => (
             <li key={s.playerId}>
               <span className={`dot ${s.connected ? 'on' : 'off'}`} />
+              {s.bot && <span aria-label="Computer player">🤖&nbsp;</span>}
               {s.name}
               {s.playerId === room.you && <span className="muted"> (you)</span>}
               {s.playerId === room.hostId && <span className="badge">Host</span>}
+              {s.bot && isHost && (
+                <button className="btn btn-ghost btn-small seat-remove" onClick={() => void removeBot(s.playerId)} aria-label={`Remove ${s.name}`}>
+                  ✕
+                </button>
+              )}
             </li>
           ))}
           {Array.from({ length: MAX_PLAYERS - room.seats.length }, (_, i) => (
@@ -113,6 +121,11 @@ export function Lobby({ room }: { room: RoomView }) {
             </li>
           ))}
         </ul>
+        {isHost && room.seats.length < MAX_PLAYERS && (
+          <button className="btn btn-secondary btn-wide" onClick={() => void addBot()}>
+            🤖 Add a computer player
+          </button>
+        )}
         <RoomScore room={room} />
         <RecordVs room={room} />
 
