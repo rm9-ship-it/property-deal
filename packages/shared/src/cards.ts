@@ -107,8 +107,8 @@ const PROPERTY_NAMES: Record<Colour, string[]> = {
   orange: ['Thatch Leach Lane', 'Higher Lane', 'Victoria Avenue'],
   red: ['Scholes Lane', 'Rectory Lane', 'Church Lane'],
   yellow: ['Bury Old Road', 'Radcliffe New Road', 'Stanley Road'],
-  green: ['Sandgate Road', 'Old Hall Lane', 'Kingswood Road'],
-  darkBlue: ['Bury New Road', 'Sedgley Park Road'],
+  green: ['Sandgate Road', 'Old Hall Lane', 'Ringley Road'],
+  darkBlue: ['Bury New Road', 'Ferndale Avenue'],
   transit: ['Prestwich', 'Heaton Park', 'Besses o’ th’ Barn', 'Whitefield'],
   utility: ['Heaton Park Reservoir', 'Whitefield Electric'],
 };

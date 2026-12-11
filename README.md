@@ -188,8 +188,8 @@ Property names are streets and Metrolink stops in Whitefield and Prestwich, Manc
 | Orange | Thatch Leach Lane, Higher Lane, Victoria Avenue |
 | Red | Scholes Lane, Rectory Lane, Church Lane |
 | Yellow | Bury Old Road, Radcliffe New Road, Stanley Road |
-| Green | Sandgate Road, Old Hall Lane, Kingswood Road |
-| Navy | Bury New Road, Sedgley Park Road |
+| Green | Sandgate Road, Old Hall Lane, Ringley Road |
+| Navy | Bury New Road, Ferndale Avenue |
 | Train | Prestwich, Heaton Park, Besses o’ th’ Barn, Whitefield |
 | Utility | Heaton Park Reservoir, Whitefield Electric |
 
