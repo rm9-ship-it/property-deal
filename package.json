@@ -1,0 +1,17 @@
+{
+  "name": "property-deal",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Real-time multiplayer property trading card game",
+  "workspaces": [
+    "packages/shared"
+  ],
+  "scripts": {
+    "test": "npm run test --workspaces --if-present",
+    "coverage": "npm run coverage --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
