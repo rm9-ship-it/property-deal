@@ -91,7 +91,7 @@ describe('paying debts', () => {
     let s = collect(c, { bank: [ten], sets: [{ colour: 'red', cards: reds, house, hotel }] });
     s = ok(s, 'B', { type: 'RESPOND', cancel: false });
     bad(s, 'B', { type: 'PAY', cards: [c.money(1), house] }, /bank or property area/);
-    bad(s, 'B', { type: 'PAY', cards: [house, reds[0]!] }, /Tower before its House/);
+    bad(s, 'B', { type: 'PAY', cards: [house, reds[0]!] }, /Big House before its House/);
     s = ok(s, 'B', { type: 'PAY', cards: [house, hotel] });
     // Buildings go to the receiver's bank as money.
     expect(player(s, 'A').bank.sort()).toEqual([house, hotel].sort());
@@ -145,7 +145,7 @@ describe('suggestPayment', () => {
     expect(suggestPayment(s, b, 99).sort()).toEqual([m1, m3, m4, g].sort());
   });
 
-  it('never splits a House from its Tower', () => {
+  it('never splits a House from its Big House', () => {
     const c = new Cards();
     const reds = c.props('red', 3);
     const house = c.action('house');

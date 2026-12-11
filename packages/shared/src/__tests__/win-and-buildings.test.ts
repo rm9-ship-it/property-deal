@@ -137,7 +137,7 @@ describe('sets broken by steals', () => {
     return { s, c, w, reds, house, card };
   }
 
-  it('Hostile Takeover on a set leaves no orphan', () => {
+  it('Deal Break on a set leaves no orphan', () => {
     const { s, house } = stealFromBuiltSet({});
     const c = new Cards();
     const ht = c.action('steal_set');
@@ -187,7 +187,7 @@ describe('sets broken by steals', () => {
     expect(player(s, 'B').bank).toEqual([house]);
   });
 
-  it('a Swipe from an incomplete set merges what is left correctly', () => {
+  it('a Steal from an incomplete set merges what is left correctly', () => {
     const c = new Cards();
     const card = c.action('steal_one');
     const [p1, p2] = c.props('pink', 2);

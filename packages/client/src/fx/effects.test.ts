@@ -37,7 +37,7 @@ describe('sound effects from view changes', () => {
     expect(soundFor(v, next)).toBe('turn');
   });
 
-  it('alerts when you are targeted, then plays No Way! sounds for the chain', () => {
+  it('alerts when you are targeted, then plays Say No sounds for the chain', () => {
     const v = base('B');
     const targeted = clone(v);
     targeted.pending = {

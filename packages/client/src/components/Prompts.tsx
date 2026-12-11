@@ -43,7 +43,7 @@ function RespondPrompt({ view, legal, onHide }: { view: PlayerView; legal: Actio
   return (
     <Modal
       tone="alert"
-      title={counter ? `${actor} countered your No Way!` : `${actor} played ${card(p.card).name}`}
+      title={counter ? `${actor} countered your Say No` : `${actor} played ${card(p.card).name}`}
       onHide={onHide}
       footer={
         <>
@@ -53,10 +53,10 @@ function RespondPrompt({ view, legal, onHide }: { view: PlayerView; legal: Actio
           <button
             className="btn btn-danger"
             disabled={busy || !canCancel}
-            title={canCancel ? undefined : 'You have no No Way! card'}
+            title={canCancel ? undefined : 'You have no Say No card'}
             onClick={() => void send({ type: 'RESPOND', cancel: true })}
           >
-            ✋ Play No Way!
+            ✋ Play Say No
           </button>
         </>
       }
@@ -70,7 +70,7 @@ function RespondPrompt({ view, legal, onHide }: { view: PlayerView; legal: Actio
       <p className="question">
         {counter ? 'If you accept, ' : ''}You must {effectText(view, p)}.
       </p>
-      {!canCancel && <p className="muted">You have no No Way! card in your hand.</p>}
+      {!canCancel && <p className="muted">You have no Say No card in your hand.</p>}
     </Modal>
   );
 }
@@ -81,13 +81,13 @@ function BlockPrompt({ view, legal, onHide }: { view: PlayerView; legal: Action[
   const p = view.pending!;
   const blocks = p.targets.filter((t) => t.awaiting === 'actor');
   return (
-    <Modal tone="alert" title={`No Way! against your ${card(p.card).name}`} onHide={onHide}>
+    <Modal tone="alert" title={`Say No against your ${card(p.card).name}`} onHide={onHide}>
       {blocks.map((t) => {
         const canCounter = legal.some((a) => a.type === 'RESPOND' && a.cancel && a.target === t.player);
         return (
           <div key={t.player} className="block-row">
             <p>
-              <strong>{playerName(view, t.player)}</strong> played No Way!{t.cancels > 1 ? ` (chain of ${t.cancels})` : ''}.
+              <strong>{playerName(view, t.player)}</strong> played Say No{t.cancels > 1 ? ` (chain of ${t.cancels})` : ''}.
             </p>
             <div className="row">
               <button className="btn btn-secondary" disabled={busy} onClick={() => void send({ type: 'RESPOND', cancel: false, target: t.player })}>
@@ -96,10 +96,10 @@ function BlockPrompt({ view, legal, onHide }: { view: PlayerView; legal: Action[
               <button
                 className="btn btn-danger"
                 disabled={busy || !canCounter}
-                title={canCounter ? undefined : 'You have no No Way! card'}
+                title={canCounter ? undefined : 'You have no Say No card'}
                 onClick={() => void send({ type: 'RESPOND', cancel: true, target: t.player })}
               >
-                ✋ No Way! back
+                ✋ Say No back
               </button>
             </div>
           </div>
@@ -144,7 +144,7 @@ function PaymentPicker({ view, legal, onHide }: { view: PlayerView; legal: Actio
         return cur.filter((c) => c !== id && !(house && c === house.id));
       }
       const entry = payable.props.find((x) => x.id === id);
-      // A House can only go together with its Tower.
+      // A House can only go together with its Big House.
       if (entry?.hotelOf !== undefined && !cur.includes(entry.hotelOf)) return [...cur, id, entry.hotelOf];
       return [...cur, id];
     });

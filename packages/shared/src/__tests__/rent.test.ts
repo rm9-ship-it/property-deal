@@ -73,7 +73,7 @@ describe('any-colour rent', () => {
   });
 });
 
-describe('Rent Surge', () => {
+describe('2x Rent', () => {
   it('doubles rent and uses a play', () => {
     const c = new Cards();
     const rent = c.rent(['darkBlue', 'green']);
@@ -111,7 +111,7 @@ describe('Rent Surge', () => {
     const opts = { players: [{ hand: [rent, s1, s2, m], sets: [{ colour: 'brown' as const, cards: [b] }] }, {}] };
     bad(scenario(c, { ...opts, rules: { maxRentSurges: 1 } }), 'A', { type: 'PLAY_RENT', card: rent, setId: 's1', target: 'B', surges: [s1, s2] }, /At most 1/);
     const s = scenario(c, opts);
-    bad(s, 'A', { type: 'PLAY_RENT', card: rent, setId: 's1', target: 'B', surges: [m] }, /Only Rent Surge/);
+    bad(s, 'A', { type: 'PLAY_RENT', card: rent, setId: 's1', target: 'B', surges: [m] }, /Only 2x Rent/);
     bad(s, 'A', { type: 'PLAY_RENT', card: rent, setId: 's1', target: 'B', surges: [s1, s1] }, /Duplicate/);
     bad(s, 'A', { type: 'PLAY_RENT', card: rent, setId: 's1', target: 'B', surges: [c.money(2)] }, /not in your hand/);
   });
@@ -122,7 +122,7 @@ describe('Rent Surge', () => {
     bad(scenario(c, { players: [{ hand: [surge] }, {}] }), 'A', { type: 'PLAY_ACTION', card: surge }, /together with a Rent/);
   });
 
-  it('a rent with surges cancelled by No Way! is entirely cancelled', () => {
+  it('a rent with surges cancelled by Say No is entirely cancelled', () => {
     const c = new Cards();
     const rent = c.rent('any');
     const surge = c.action('double_rent');

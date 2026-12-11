@@ -4,21 +4,23 @@
  */
 export interface HouseRules {
   /**
-   * What happens to a House/Tower left on a set that is no longer complete
+   * What happens to a House/Big House left on a set that is no longer complete
    * (after a steal, a payment, or a wild moving away).
    *  - bank:    moves to the owner's bank as money (default)
    *  - discard: goes to the discard pile
    *  - keep:    stays on the set; it only adds rent once the set is complete again
    */
   orphanBuildings: 'bank' | 'discard' | 'keep';
-  /** Houses/Towers on the table can be used to pay debts (they go to the receiver's bank). */
+  /** Houses/Big Houses on the table can be used to pay debts (they go to the receiver's bank). */
   buildingsPayable: boolean;
-  /** Playing No Way! during your own turn uses one of your plays. */
+  /** Playing Say No during your own turn uses one of your plays. */
   cancelOnOwnTurnCostsPlay: boolean;
   /** A set made only of Rainbow wilds counts as complete and can be charged rent. */
   rainbowOnlySets: boolean;
-  /** Maximum Rent Surge cards on a single rent card (each uses a play). */
+  /** Maximum 2x Rent cards on a single rent card (each uses a play). */
   maxRentSurges: 0 | 1 | 2;
+  /** Moving a wild (including a Rainbow) between your sets uses one of your plays. */
+  wildMoveCostsPlay: boolean;
 }
 
 export interface GameConfig {
@@ -37,6 +39,7 @@ export const DEFAULT_HOUSE_RULES: HouseRules = {
   cancelOnOwnTurnCostsPlay: false,
   rainbowOnlySets: false,
   maxRentSurges: 2,
+  wildMoveCostsPlay: true,
 };
 
 export const DEFAULT_CONFIG: GameConfig = {

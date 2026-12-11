@@ -51,7 +51,7 @@ export const COLOUR_INFO: Record<Colour, ColourInfo> = {
   yellow: { name: 'Yellow', setSize: 3, rent: [2, 4, 6], value: 3, buildable: true, hex: '#f2cc2e' },
   green: { name: 'Green', setSize: 3, rent: [2, 4, 7], value: 4, buildable: true, hex: '#2e9e5b' },
   darkBlue: { name: 'Navy', setSize: 2, rent: [3, 8], value: 4, buildable: true, hex: '#2b4aa8' },
-  transit: { name: 'Transit', setSize: 4, rent: [1, 2, 3, 4], value: 2, buildable: false, hex: '#3c3c46' },
+  transit: { name: 'Train', setSize: 4, rent: [1, 2, 3, 4], value: 2, buildable: false, hex: '#3c3c46' },
   utility: { name: 'Utility', setSize: 2, rent: [1, 2], value: 2, buildable: false, hex: '#a3c26b' },
 };
 
@@ -59,16 +59,16 @@ export const HOUSE_RENT = 3;
 export const HOTEL_RENT = 4;
 
 export type ActionKind =
-  | 'steal_set' // Hostile Takeover
-  | 'cancel' // No Way!
-  | 'steal_one' // Swipe
-  | 'swap' // Swap Meet
+  | 'steal_set' // Deal Break
+  | 'cancel' // Say No
+  | 'steal_one' // Steal
+  | 'swap' // Swap
   | 'collect' // Collections
   | 'party' // Party Time
-  | 'draw2' // Payday
+  | 'draw2' // Pickup 2
   | 'house' // House
-  | 'hotel' // Tower
-  | 'double_rent'; // Rent Surge
+  | 'hotel' // Big House
+  | 'double_rent'; // 2x Rent
 
 export interface ActionInfo {
   name: string;
@@ -78,16 +78,16 @@ export interface ActionInfo {
 }
 
 export const ACTION_INFO: Record<ActionKind, ActionInfo> = {
-  steal_set: { name: 'Hostile Takeover', value: 5, count: 2, text: 'Take a complete set (with any buildings) from any player.' },
-  cancel: { name: 'No Way!', value: 4, count: 3, text: 'Cancel an action played against you. Can be played any time.' },
-  steal_one: { name: 'Swipe', value: 3, count: 3, text: 'Take one property from a player. Not from a complete set.' },
-  swap: { name: 'Swap Meet', value: 3, count: 3, text: 'Swap one of your properties with another player’s. Not from complete sets.' },
+  steal_set: { name: 'Deal Break', value: 5, count: 2, text: 'Take a complete set (with any buildings) from any player.' },
+  cancel: { name: 'Say No', value: 4, count: 3, text: 'Cancel an action played against you. Can be played any time.' },
+  steal_one: { name: 'Steal', value: 3, count: 3, text: 'Take one property from a player. Not from a complete set.' },
+  swap: { name: 'Swap', value: 3, count: 3, text: 'Swap one of your properties with another player’s. Not from complete sets.' },
   collect: { name: 'Collections', value: 3, count: 3, text: 'One player of your choice pays you $5M.' },
   party: { name: 'Party Time', value: 2, count: 3, text: 'Every other player pays you $2M.' },
-  draw2: { name: 'Payday', value: 1, count: 10, text: 'Draw 2 extra cards.' },
-  house: { name: 'House', value: 3, count: 3, text: 'Add to a complete set: +$3M rent. Not on Transit or Utility.' },
-  hotel: { name: 'Tower', value: 4, count: 2, text: 'Add to a complete set with a House: +$4M rent. Not on Transit or Utility.' },
-  double_rent: { name: 'Rent Surge', value: 1, count: 2, text: 'Play with a Rent card to double the rent.' },
+  draw2: { name: 'Pickup 2', value: 1, count: 10, text: 'Draw 2 extra cards.' },
+  house: { name: 'House', value: 3, count: 3, text: 'Add to a complete set: +$3M rent. Not on Train or Utility.' },
+  hotel: { name: 'Big House', value: 4, count: 2, text: 'Add to a complete set with a House: +$4M rent. Not on Train or Utility.' },
+  double_rent: { name: '2x Rent', value: 1, count: 2, text: 'Play with a Rent card to double the rent.' },
 };
 
 export type CardDef =
@@ -99,18 +99,18 @@ export type CardDef =
 
 export type CardKind = CardDef['kind'];
 
-/** Original, generic property names. */
+/** Property names: streets and stops in Whitefield and Prestwich, Manchester. */
 const PROPERTY_NAMES: Record<Colour, string[]> = {
-  brown: ['Mudlark Lane', 'Cobbler Row'],
-  lightBlue: ['Harbour View', 'Gull Street', 'Sailcloth Way'],
-  pink: ['Rose Court', 'Peony Place', 'Blossom Walk'],
-  orange: ['Marmalade Mews', 'Amber Close', 'Tangerine Terrace'],
-  red: ['Brickworks Road', 'Cardinal Square', 'Ember Street'],
-  yellow: ['Sunflower Drive', 'Goldcrest Avenue', 'Honeycomb Hill'],
-  green: ['Fernleigh Gardens', 'Ivy Crescent', 'Meadow Park'],
-  darkBlue: ['Sapphire Quay', 'Midnight Heights'],
-  transit: ['North Junction', 'Central Terminal', 'Riverside Halt', 'Airport Link'],
-  utility: ['Power Works', 'Waterworks'],
+  brown: ['Hilton Lane', 'Whittaker Lane'],
+  lightBlue: ['Heywood Road', 'Simister Lane', 'Butterstile Lane'],
+  pink: ['Ribble Drive', 'Moss Lane', 'Pinfold Lane'],
+  orange: ['Thatch Leach Lane', 'Higher Lane', 'Victoria Avenue'],
+  red: ['Scholes Lane', 'Rectory Lane', 'Church Lane'],
+  yellow: ['Bury Old Road', 'Radcliffe New Road', 'Stanley Road'],
+  green: ['Sandgate Road', 'Old Hall Lane', 'Kingswood Road'],
+  darkBlue: ['Bury New Road', 'Sedgley Park Road'],
+  transit: ['Prestwich', 'Heaton Park', 'Besses o’ th’ Barn', 'Whitefield'],
+  utility: ['Heaton Park Reservoir', 'Whitefield Electric'],
 };
 
 function buildCatalogue(): CardDef[] {

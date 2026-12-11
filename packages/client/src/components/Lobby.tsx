@@ -6,7 +6,7 @@ const RULES: { key: keyof HouseRules; label: string; help: string; options: { va
   {
     key: 'orphanBuildings',
     label: 'Buildings on a broken set',
-    help: 'When a set with a House/Tower stops being complete (stolen card, payment, moved wild).',
+    help: 'When a set with a House/Big House stops being complete (stolen card, payment, moved wild).',
     options: [
       { value: 'bank', label: 'Go to the owner’s bank' },
       { value: 'discard', label: 'Are discarded' },
@@ -16,7 +16,7 @@ const RULES: { key: keyof HouseRules; label: string; help: string; options: { va
   {
     key: 'buildingsPayable',
     label: 'Pay debts with buildings',
-    help: 'Houses and Towers can be handed over as payment.',
+    help: 'Houses and Big Houses can be handed over as payment.',
     options: [
       { value: true, label: 'Yes' },
       { value: false, label: 'No' },
@@ -24,11 +24,20 @@ const RULES: { key: keyof HouseRules; label: string; help: string; options: { va
   },
   {
     key: 'cancelOnOwnTurnCostsPlay',
-    label: 'No Way! on your own turn',
-    help: 'Whether countering a No Way! during your turn uses one of your 3 plays.',
+    label: 'Say No on your own turn',
+    help: 'Whether countering a Say No during your turn uses one of your 3 plays.',
     options: [
       { value: false, label: 'Free' },
       { value: true, label: 'Uses a play' },
+    ],
+  },
+  {
+    key: 'wildMoveCostsPlay',
+    label: 'Moving a wild',
+    help: 'Whether moving a wild or Rainbow card between your sets uses one of your 3 plays.',
+    options: [
+      { value: true, label: 'Uses a play' },
+      { value: false, label: 'Free' },
     ],
   },
   {
@@ -42,8 +51,8 @@ const RULES: { key: keyof HouseRules; label: string; help: string; options: { va
   },
   {
     key: 'maxRentSurges',
-    label: 'Rent Surges per rent',
-    help: 'How many Rent Surge cards can be stacked on one rent card.',
+    label: '2x Rent cards per rent',
+    help: 'How many 2x Rent cards can be stacked on one rent card.',
     options: [
       { value: 0, label: '0' },
       { value: 1, label: '1 (×2)' },

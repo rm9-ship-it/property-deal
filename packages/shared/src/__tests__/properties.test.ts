@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_HOUSE_RULES, makeConfig } from '../config.js';
+import { legalActions } from '../engine/legal.js';
 import { isComplete, rentFor } from '../engine/sets.js';
 import { bad, bankTotal, Cards, ok, player, scenario, setOf } from './helpers.js';
 
@@ -89,15 +90,44 @@ describe('playing properties', () => {
 });
 
 describe('moving wilds', () => {
-  it('is free and can complete a set', () => {
+  it('uses a play by default and can complete a set', () => {
     const c = new Cards();
     const [r1, r2] = c.props('red', 2);
     const w = c.wild(['red', 'yellow']);
     let s = scenario(c, { players: [{ sets: [{ colour: 'red', cards: [r1!, r2!] }, { colour: 'yellow', cards: [w] }] }, {}] });
     s = ok(s, 'A', { type: 'MOVE_WILD', card: w, colour: 'red' });
-    expect(s.turn.playsUsed).toBe(0);
+    expect(s.turn.playsUsed).toBe(1);
     expect(setOf(s, 'A', 'red')!.cards).toEqual([r1, r2, w]);
     expect(setOf(s, 'A', 'yellow')).toBeUndefined();
+  });
+
+  it('Rainbow wilds also use a play to move', () => {
+    const c = new Cards();
+    const r = c.prop('red');
+    const y = c.prop('yellow');
+    const w = c.wild('any');
+    let s = scenario(c, { players: [{ sets: [{ colour: 'red', cards: [r, w] }, { colour: 'yellow', cards: [y] }] }, {}] });
+    s = ok(s, 'A', { type: 'MOVE_WILD', card: w, colour: 'yellow' });
+    expect(s.turn.playsUsed).toBe(1);
+  });
+
+  it('cannot move a wild with no plays left, and it is not offered', () => {
+    const c = new Cards();
+    const r = c.prop('red');
+    const w = c.wild(['red', 'yellow']);
+    const s = scenario(c, { playsUsed: 3, players: [{ sets: [{ colour: 'red', cards: [r, w] }] }, {}] });
+    bad(s, 'A', { type: 'MOVE_WILD', card: w, colour: 'yellow' }, /uses a play/);
+    expect(legalActions(s, 'A').some((x) => x.type === 'MOVE_WILD')).toBe(false);
+  });
+
+  it('is free under the free-moves house rule', () => {
+    const c = new Cards();
+    const r = c.prop('red');
+    const w = c.wild(['red', 'yellow']);
+    let s = scenario(c, { playsUsed: 3, rules: { wildMoveCostsPlay: false }, players: [{ sets: [{ colour: 'red', cards: [r, w] }] }, {}] });
+    expect(legalActions(s, 'A').some((x) => x.type === 'MOVE_WILD')).toBe(true);
+    s = ok(s, 'A', { type: 'MOVE_WILD', card: w, colour: 'yellow' });
+    expect(s.turn.playsUsed).toBe(3);
   });
 
   it('can break a set, and buildings follow the house rule', () => {

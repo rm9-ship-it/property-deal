@@ -78,10 +78,10 @@ export function playRent(
   check(p.hand.includes(cardId), 'That card is not in your hand');
   check(rentCard.kind === 'rent', 'That is not a Rent card');
   check(new Set(surges).size === surges.length && !surges.includes(cardId), 'Duplicate cards');
-  check(surges.length <= rules.maxRentSurges, `At most ${rules.maxRentSurges} Rent Surge card(s) per rent`);
+  check(surges.length <= rules.maxRentSurges, `At most ${rules.maxRentSurges} 2x Rent card(s) per rent`);
   for (const s of surges) {
-    check(p.hand.includes(s), 'That Rent Surge is not in your hand');
-    check(isAction(s, 'double_rent'), 'Only Rent Surge cards can boost rent');
+    check(p.hand.includes(s), 'That 2x Rent is not in your hand');
+    check(isAction(s, 'double_rent'), 'Only 2x Rent cards can boost rent');
   }
   requirePlays(state, 1 + surges.length);
   const set = findSet(p, setId);
@@ -105,7 +105,7 @@ export function playRent(
   }
   state.turn.playsUsed += 1 + surges.length;
   const who = rentCard.any ? targets[0]!.name : 'everyone';
-  const boost = surges.length ? ` with ${surges.length === 1 ? 'Rent Surge' : `${surges.length} Rent Surges`}` : '';
+  const boost = surges.length ? ` with ${surges.length === 1 ? '2x Rent' : `${surges.length} 2x Rent cards`}` : '';
   createPending(
     state,
     p.id,
@@ -133,15 +133,15 @@ export function playAction(state: GameState, actorId: PlayerId, a: Extract<Actio
 
   switch (c.action) {
     case 'cancel':
-      fail('No Way! can only be played in response to an action');
+      fail('Say No can only be played in response to an action');
     // eslint-disable-next-line no-fallthrough
     case 'double_rent':
-      fail('Rent Surge is played together with a Rent card');
+      fail('2x Rent is played together with a Rent card');
     // eslint-disable-next-line no-fallthrough
     case 'draw2': {
       discardIt();
       const n = drawCards(state, p, 2);
-      addLog(state, `${p.name} played Payday and drew ${n} card${n === 1 ? '' : 's'}`, p.id);
+      addLog(state, `${p.name} played Pickup 2 and drew ${n} card${n === 1 ? '' : 's'}`, p.id);
       return;
     }
     case 'collect': {
@@ -170,7 +170,7 @@ export function playAction(state: GameState, actorId: PlayerId, a: Extract<Actio
       check(set && set.cards.includes(a.targetCard), `${t.name} doesn't have that property`);
       check(!isComplete(set, rules), "You can't take a property from a complete set");
       discardIt();
-      createPending(state, p.id, a.card, [], { type: 'steal_one', card: a.targetCard }, [t.id], `${p.name} played Swipe on ${t.name}'s ${card(a.targetCard).name}`);
+      createPending(state, p.id, a.card, [], { type: 'steal_one', card: a.targetCard }, [t.id], `${p.name} played Steal on ${t.name}'s ${card(a.targetCard).name}`);
       return;
     }
     case 'swap': {
@@ -190,7 +190,7 @@ export function playAction(state: GameState, actorId: PlayerId, a: Extract<Actio
         [],
         { type: 'swap', take: a.targetCard, give: a.giveCard },
         [t.id],
-        `${p.name} played Swap Meet: ${card(a.giveCard).name} for ${t.name}'s ${card(a.targetCard).name}`,
+        `${p.name} played Swap: ${card(a.giveCard).name} for ${t.name}'s ${card(a.targetCard).name}`,
       );
       return;
     }
@@ -199,7 +199,7 @@ export function playAction(state: GameState, actorId: PlayerId, a: Extract<Actio
       check(a.setId, 'Choose a set to take');
       const set = findSet(t, a.setId);
       check(set, `${t.name} doesn't have that set`);
-      check(isComplete(set, rules), 'Hostile Takeover only works on a complete set');
+      check(isComplete(set, rules), 'Deal Break only works on a complete set');
       discardIt();
       createPending(
         state,
@@ -208,7 +208,7 @@ export function playAction(state: GameState, actorId: PlayerId, a: Extract<Actio
         [],
         { type: 'steal_set', setId: set.id },
         [t.id],
-        `${p.name} played Hostile Takeover on ${t.name}'s ${COLOUR_INFO[set.colour].name} set`,
+        `${p.name} played Deal Break on ${t.name}'s ${COLOUR_INFO[set.colour].name} set`,
       );
       return;
     }
@@ -223,8 +223,8 @@ export function playAction(state: GameState, actorId: PlayerId, a: Extract<Actio
         check(set.house === null, 'That set already has a House');
         set.house = a.card;
       } else {
-        check(set.house !== null, 'A Tower needs a House first');
-        check(set.hotel === null, 'That set already has a Tower');
+        check(set.house !== null, 'A Big House needs a House first');
+        check(set.hotel === null, 'That set already has a Big House');
         set.hotel = a.card;
       }
       takeFromHand(p, a.card);
@@ -249,10 +249,13 @@ export function moveWild(state: GameState, actorId: PlayerId, cardId: number, co
   } else if (!setId) {
     check(colour !== from.colour || p.sets.some((s) => s !== from && s.colour === colour && isOpen(s)), 'It is already that colour');
   }
+  const costsPlay = state.config.houseRules.wildMoveCostsPlay;
+  if (costsPlay) check(playsLeft(state) > 0, 'Moving a wild uses a play, and you have none left');
   removeFromSets(p, cardId);
   // Pick the destination before normalising, so an emptied source set doesn't confuse auto-selection.
   const dest = setId ?? p.sets.find((s) => s !== from && s.colour === colour && isOpen(s))?.id ?? 'new';
   placeProperty(state, p, cardId, colour, dest);
   normaliseSets(state, p);
+  if (costsPlay) state.turn.playsUsed++;
   addLog(state, `${p.name} moved ${c.name} to ${COLOUR_INFO[colour].name}`, p.id);
 }

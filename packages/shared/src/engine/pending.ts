@@ -35,7 +35,7 @@ const sum = (cards: number[]) => cards.reduce((s, c) => s + cardValue(c), 0);
 export function suggestPayment(state: GameState, player: PlayerState, amount: number): number[] {
   const all = payableCards(state, player);
   if (sum(all) <= amount) return all;
-  // A House under a Tower can't be paid alone; leave both houses-under-towers out of the search.
+  // A House under a Big House can't be paid alone; leave both houses-under-towers out of the search.
   const housesUnderTowers = new Set(player.sets.filter((s) => s.hotel !== null && s.house !== null).map((s) => s.house!));
   const candidates = all.filter((c) => !housesUnderTowers.has(c));
   if (sum(candidates) < amount) return all;
@@ -105,7 +105,7 @@ export function createPending(
   state.pending = pending;
   addLog(state, description, actor);
   if (effect.type === 'debt') {
-    // Nothing to take: the debt is cancelled straight away (no need to reveal whether they hold No Way!).
+    // Nothing to take: the debt is cancelled straight away (no need to reveal whether they hold Say No).
     for (const t of pending.targets) {
       if (payableTotal(state, getPlayer(state, t.player)) === 0) {
         t.awaiting = 'done';
@@ -194,7 +194,7 @@ function payDebt(state: GameState, t: PendingTarget, cards: number[]): void {
   checkWinner(state);
 }
 
-/** RESPOND: play No Way! (cancel: true) or let the current state of the chain stand. */
+/** RESPOND: play Say No (cancel: true) or let the current state of the chain stand. */
 export function respond(state: GameState, actorId: PlayerId, cancel: boolean, targetId?: PlayerId): void {
   const pending = state.pending;
   check(pending, 'There is nothing to respond to');
@@ -210,17 +210,17 @@ export function respond(state: GameState, actorId: PlayerId, cancel: boolean, ta
   const responder = getPlayer(state, actorId);
   if (cancel) {
     const noWay = responder.hand.find((c) => isAction(c, 'cancel'));
-    check(noWay !== undefined, 'You have no No Way! card');
+    check(noWay !== undefined, 'You have no Say No card');
     const isOwnTurnActor = actorId === pending.actor;
     if (isOwnTurnActor && state.config.houseRules.cancelOnOwnTurnCostsPlay) {
-      check(playsLeft(state) > 0, 'No plays left to play No Way!');
+      check(playsLeft(state) > 0, 'No plays left to play Say No');
       state.turn.playsUsed++;
     }
     removeFrom(responder.hand, noWay);
     state.discard.push(noWay);
     t.cancels++;
     t.awaiting = t.awaiting === 'target' ? 'actor' : 'target';
-    addLog(state, `${responder.name} played No Way!${t.cancels > 1 ? ` (chain of ${t.cancels})` : ''}`, actorId);
+    addLog(state, `${responder.name} played Say No${t.cancels > 1 ? ` (chain of ${t.cancels})` : ''}`, actorId);
   } else if (t.awaiting === 'actor') {
     t.awaiting = 'done';
     t.result = 'cancelled';
@@ -249,7 +249,7 @@ export function pay(state: GameState, actorId: PlayerId, cards: number[]): void 
     }
     const set = setOfCard(payer, c);
     if (set && set.house === c && set.hotel !== null) {
-      check(cards.includes(set.hotel), 'Pay with the Tower before its House');
+      check(cards.includes(set.hotel), 'Pay with the Big House before its House');
     }
   }
   const total = sum(cards);

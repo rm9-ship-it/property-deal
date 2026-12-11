@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bad, bankTotal, Cards, ok, player, scenario, setOf } from './helpers.js';
 
-describe('Payday (draw 2)', () => {
+describe('Pickup 2 (draw 2)', () => {
   it('draws 2 cards and uses a play', () => {
     const c = new Cards();
     const card = c.action('draw2');
@@ -43,7 +43,7 @@ describe('Party Time', () => {
   });
 });
 
-describe('Swipe (steal one)', () => {
+describe('Steal (steal one)', () => {
   it('takes one property that is not in a complete set', () => {
     const c = new Cards();
     const card = c.action('steal_one');
@@ -73,7 +73,7 @@ describe('Swipe (steal one)', () => {
   });
 });
 
-describe('Swap Meet', () => {
+describe('Swap', () => {
   it('swaps one property each way, neither from a complete set', () => {
     const c = new Cards();
     const card = c.action('swap');
@@ -99,7 +99,7 @@ describe('Swap Meet', () => {
   });
 });
 
-describe('Hostile Takeover (steal set)', () => {
+describe('Deal Break (steal set)', () => {
   it('takes a complete set including its buildings', () => {
     const c = new Cards();
     const card = c.action('steal_set');
@@ -119,8 +119,8 @@ describe('Hostile Takeover (steal set)', () => {
   });
 });
 
-describe('House and Tower', () => {
-  it('adds a House then a Tower to a complete set', () => {
+describe('House and Big House', () => {
+  it('adds a House then a Big House to a complete set', () => {
     const c = new Cards();
     const house = c.action('house');
     const hotel = c.action('hotel');
@@ -156,11 +156,11 @@ describe('House and Tower', () => {
     bad(s, 'A', { type: 'PLAY_ACTION', card: h1, setId: 's1' }, /complete set/);
     bad(s, 'A', { type: 'PLAY_ACTION', card: h1, setId: 's2' }, /No buildings on Utility/);
     bad(s, 'A', { type: 'PLAY_ACTION', card: h1, setId: 's3' }, /already has a House/);
-    bad(s, 'A', { type: 'PLAY_ACTION', card: t1, setId: 's3' }, /already has a Tower/);
+    bad(s, 'A', { type: 'PLAY_ACTION', card: t1, setId: 's3' }, /already has a Big House/);
   });
 });
 
-describe('No Way! outside a response', () => {
+describe('Say No outside a response', () => {
   it('cannot be played proactively but can be banked', () => {
     const c = new Cards();
     const nw = c.action('cancel');

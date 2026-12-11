@@ -48,8 +48,9 @@ export function legalActions(state: GameState, playerId: PlayerId): Action[] {
 
   out.push({ type: 'END_TURN' });
 
-  // Free wild moves
-  for (const set of me.sets) {
+  // Wild moves: free, or one play each under the wildMoveCostsPlay house rule.
+  const canMoveWild = !state.config.houseRules.wildMoveCostsPlay || playsLeft(state) > 0;
+  for (const set of canMoveWild ? me.sets : []) {
     for (const c of set.cards) {
       const def = card(c);
       if (def.kind !== 'wild') continue;

@@ -13,7 +13,7 @@ const QUESTIONS: Record<Field, string> = {
   target: 'Which player?',
   targetCard: 'Which property do you want?',
   giveCard: 'Which of your properties do you give?',
-  surges: 'Add Rent Surge?',
+  surges: 'Add 2x Rent?',
 };
 
 /** Step-by-step choice built from the legal moves: colour, set, player, card, surges. */
@@ -84,7 +84,7 @@ export function ChoiceDialog({ view }: { view: PlayerView }) {
 function actionSummary(view: PlayerView, a: Action): string {
   switch (a.type) {
     case 'MOVE_WILD':
-      return `Move ${card(a.card).name} to ${colourName(a.colour)}? (Free, doesn't use a play.)`;
+      return `Move ${card(a.card).name} to ${colourName(a.colour)}? ${view.config.houseRules.wildMoveCostsPlay ? '(Uses one of your plays.)' : "(Free, doesn't use a play.)"}`;
     case 'PLAY_PROPERTY':
       return `Play ${card(a.card).name} as ${colourName(a.colour)}?`;
     case 'PLAY_BANK':
@@ -173,7 +173,7 @@ function OptionLabel({
       const base = found ? setRent(view, found.set) : 0;
       return (
         <span className="option-player">
-          <strong>{n === 0 ? 'No Rent Surge' : `${n} Rent Surge${n > 1 ? 's' : ''} (×${2 ** n})`}</strong>
+          <strong>{n === 0 ? 'No 2x Rent' : `${n === 1 ? 'One' : 'Two'} 2x Rent card${n > 1 ? 's' : ''} (×${2 ** n})`}</strong>
           {found && <span className="muted">charge {money(base * 2 ** n)}{n > 0 ? ` · uses ${n} more play${n > 1 ? 's' : ''}` : ''}</span>}
         </span>
       );

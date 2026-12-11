@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bad, bankTotal, Cards, ok, player, scenario, setOf } from './helpers.js';
 
-describe('No Way! chains', () => {
+describe('Say No chains', () => {
   function setup(aNoWays: number, bNoWays: number, rules = {}) {
     const c = new Cards();
     const card = c.action('steal_one');
@@ -18,7 +18,7 @@ describe('No Way! chains', () => {
     s = ok(s, 'B', { type: 'RESPOND', cancel: true });
     expect(s.pending?.targets[0]).toMatchObject({ cancels: 1, awaiting: 'actor' });
     bad(s, 'B', { type: 'RESPOND', cancel: false }, /Nothing is waiting/);
-    bad(s, 'A', { type: 'RESPOND', cancel: true }, /no No Way/);
+    bad(s, 'A', { type: 'RESPOND', cancel: true }, /no Say No/);
     s = ok(s, 'A', { type: 'RESPOND', cancel: false });
     expect(s.pending).toBeNull();
     expect(setOf(s, 'B', 'green')!.cards).toEqual([g]);
@@ -26,17 +26,17 @@ describe('No Way! chains', () => {
     expect(s.log.at(-1)!.text).toMatch(/blocked/);
   });
 
-  it('JSN vs JSN: actor counters, target accepts: action goes through', () => {
+  it('Say No vs Say No: actor counters, target accepts: action goes through', () => {
     let { s, g } = setup(1, 1);
     s = ok(s, 'B', { type: 'RESPOND', cancel: true });
     s = ok(s, 'A', { type: 'RESPOND', cancel: true });
     expect(s.pending?.targets[0]).toMatchObject({ cancels: 2, awaiting: 'target' });
-    bad(s, 'B', { type: 'RESPOND', cancel: true }, /no No Way/);
+    bad(s, 'B', { type: 'RESPOND', cancel: true }, /no Say No/);
     s = ok(s, 'B', { type: 'RESPOND', cancel: false });
     expect(setOf(s, 'A', 'green')!.cards).toEqual([g]);
   });
 
-  it('JSN vs JSN vs JSN: three cancels means the action is cancelled', () => {
+  it('Say No vs Say No vs Say No: three cancels means the action is cancelled', () => {
     let { s, g } = setup(1, 2);
     s = ok(s, 'B', { type: 'RESPOND', cancel: true });
     s = ok(s, 'A', { type: 'RESPOND', cancel: true });
@@ -47,23 +47,23 @@ describe('No Way! chains', () => {
     expect(s.discard.filter((x) => s.players.every((p) => !p.hand.includes(x)))).toHaveLength(4);
   });
 
-  it('the deck holds 3 No Way! cards, so a chain is at most 3 deep; the actor can hold two', () => {
+  it('the deck holds 3 Say No cards, so a chain is at most 3 deep; the actor can hold two', () => {
     let { s, g } = setup(2, 1);
     s = ok(s, 'B', { type: 'RESPOND', cancel: true });
     s = ok(s, 'A', { type: 'RESPOND', cancel: true });
-    expect(player(s, 'A').hand).toHaveLength(1); // one No Way! still in hand, unused
+    expect(player(s, 'A').hand).toHaveLength(1); // one Say No still in hand, unused
     s = ok(s, 'B', { type: 'RESPOND', cancel: false });
     expect(setOf(s, 'A', 'green')!.cards).toEqual([g]);
   });
 
-  it('playing No Way! out of turn does not use a play by default', () => {
+  it('playing Say No out of turn does not use a play by default', () => {
     let { s } = setup(1, 1);
     s = ok(s, 'B', { type: 'RESPOND', cancel: true });
     s = ok(s, 'A', { type: 'RESPOND', cancel: true });
     expect(s.turn.playsUsed).toBe(1);
   });
 
-  it('house rule: the actor’s counter-No Way! costs a play', () => {
+  it('house rule: the actor’s counter-Say No costs a play', () => {
     let { s } = setup(1, 1, { cancelOnOwnTurnCostsPlay: true });
     s = ok(s, 'B', { type: 'RESPOND', cancel: true });
     s = ok(s, 'A', { type: 'RESPOND', cancel: true });
@@ -73,7 +73,7 @@ describe('No Way! chains', () => {
     bad(blocked, 'A', { type: 'RESPOND', cancel: true }, /No plays left/);
   });
 
-  it('No Way! against a debt cancels the debt', () => {
+  it('Say No against a debt cancels the debt', () => {
     const c = new Cards();
     const card = c.action('collect');
     const nw = c.action('cancel');

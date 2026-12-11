@@ -38,9 +38,9 @@ Set `PORT` (default 3001) and `HOST` (default `0.0.0.0`) to change where the ser
 3. Friends open the link, enter a name and **Join**. To test alone, open more tabs: each tab is its own player.
 4. The host picks the turn timer and house rules, then presses **Start game**.
 
-**On your turn:** tap a card to see what it can do (for example *Play property*, *Charge rent…*, or *Bank as $3M*). Tap it again to do the first option. Choices that need more input (colour, set, player, property, Rent Surge) open a step-by-step dialog. That dialog only ever offers moves the server will accept. Tap a wild in your property area to move it, which is free. **End turn** is in the top bar.
+**On your turn:** tap a card to see what it can do (for example *Play property*, *Charge rent…*, or *Bank as $3M*). Tap it again to do the first option. Choices that need more input (colour, set, player, property, 2x Rent) open a step-by-step dialog. That dialog only ever offers moves the server will accept. Tap a wild in your property area to move it, which uses a play unless the host has made it free. **End turn** is in the top bar.
 
-**When you're targeted**, a prompt asks you to **Accept** or **Play No Way!**. If you owe money, the payment picker shows your bank and properties with a running total against the amount owed. **Suggest** picks the smallest overpayment. **Hide** lets you look at the table first.
+**When you're targeted**, a prompt asks you to **Accept** or **Play Say No**. If you owe money, the payment picker shows your bank and properties with a running total against the amount owed. **Suggest** picks the smallest overpayment. **Hide** lets you look at the table first.
 
 **Reconnecting:** refreshing a tab puts you back in your seat. A new tab, or a restarted browser, on the same room link offers **Rejoin as …** for any seat this browser held. It doesn't rejoin automatically, so several tabs in one browser can still be different players.
 
@@ -105,7 +105,7 @@ Dockerfile, fly.toml, render.yaml   deployment (see Deployment)
 
 ### Client design
 
-The client never builds a move by itself. The server sends a list of legal moves with every update. `choices.ts` narrows that list one field at a time: action type, colour, set, player, property you take, property you give, Rent Surges. Every option shown is therefore one the server will accept, and no rule is duplicated in the UI.
+The client never builds a move by itself. The server sends a list of legal moves with every update. `choices.ts` narrows that list one field at a time: action type, colour, set, player, property you take, property you give, 2x Rent cards. Every option shown is therefore one the server will accept, and no rule is duplicated in the UI.
 
 ### Server design
 
@@ -143,21 +143,36 @@ The client never builds a move by itself. The server sends a list of legal moves
 
 | Card | Count | Value | Effect |
 |---|---|---|---|
-| Hostile Takeover | 2 | $5M | Take a complete set (with buildings) from any player |
-| No Way! | 3 | $4M | Cancel an action against you; can be countered by another No Way! |
-| Swipe | 3 | $3M | Take one property not in a complete set |
-| Swap Meet | 3 | $3M | Swap one of your properties for another player's (neither from a complete set) |
+| Deal Break | 2 | $5M | Take a complete set (with buildings) from any player |
+| Say No | 3 | $4M | Cancel an action against you; can be countered by another Say No |
+| Steal | 3 | $3M | Take one property not in a complete set |
+| Swap | 3 | $3M | Swap one of your properties for another player's (neither from a complete set) |
 | Collections | 3 | $3M | One chosen player pays you $5M |
 | Party Time | 3 | $2M | Every other player pays you $2M |
-| Payday | 10 | $1M | Draw 2 cards |
-| House | 3 | $3M | +$3M rent on a complete set (not Transit or Utility) |
-| Tower | 2 | $4M | +$4M rent on a complete set that has a House |
-| Rent Surge | 2 | $1M | Played with a rent card to double it (uses a play) |
+| Pickup 2 | 10 | $1M | Draw 2 cards |
+| House | 3 | $3M | +$3M rent on a complete set (not Train or Utility) |
+| Big House | 2 | $4M | +$4M rent on a complete set that has a House (a hotel) |
+| 2x Rent | 2 | $1M | Played with a rent card to double it (uses a play) |
 | Rent (two colours) | 10 | $1M | Charge **all** other players for one of your sets in either colour |
 | Rent (any colour) | 3 | $3M | Charge **one** player for any one of your sets |
 | Rainbow Wild | 2 | — | Any colour; no cash value; can't be used to pay |
 
-Colour groups: Brown, Sky, Pink, Orange, Red, Yellow, Green, Navy, Transit (4-card set), Utility.
+Colour groups: Brown, Sky, Pink, Orange, Red, Yellow, Green, Navy, Train (4-card set), Utility.
+
+Property names are streets and Metrolink stops in Whitefield and Prestwich, Manchester. They are set in `PROPERTY_NAMES` in `packages/shared/src/cards.ts`.
+
+| Colour | Properties |
+|---|---|
+| Brown | Hilton Lane, Whittaker Lane |
+| Sky | Heywood Road, Simister Lane, Butterstile Lane |
+| Pink | Ribble Drive, Moss Lane, Pinfold Lane |
+| Orange | Thatch Leach Lane, Higher Lane, Victoria Avenue |
+| Red | Scholes Lane, Rectory Lane, Church Lane |
+| Yellow | Bury Old Road, Radcliffe New Road, Stanley Road |
+| Green | Sandgate Road, Old Hall Lane, Kingswood Road |
+| Navy | Bury New Road, Sedgley Park Road |
+| Train | Prestwich, Heaton Park, Besses o’ th’ Barn, Whitefield |
+| Utility | Heaton Park Reservoir, Whitefield Electric |
 
 ## Rules interpretations and house rules
 
@@ -165,20 +180,21 @@ Wherever the rules were ambiguous, the choice is a setting in `HouseRules` (`pac
 
 | Setting | Options | Meaning |
 |---|---|---|
-| `orphanBuildings` | **`bank`** / `discard` / `keep` | What happens to a House/Tower on a set that is no longer complete (after a steal, a payment, or a wild being moved away). `keep` leaves the building on the set, but it adds no rent until the set is complete again. If the set empties completely, the building always goes to the owner's bank. |
-| `buildingsPayable` | **`true`** / `false` | Houses and Towers on the table can be used to pay debts. They go to the receiver's **bank** as money. A House can't be paid while its Tower stays behind. |
-| `cancelOnOwnTurnCostsPlay` | **`false`** / `true` | Whether the active player's counter-No Way! uses one of their 3 plays. |
+| `orphanBuildings` | **`bank`** / `discard` / `keep` | What happens to a House/Big House on a set that is no longer complete (after a steal, a payment, or a wild being moved away). `keep` leaves the building on the set, but it adds no rent until the set is complete again. If the set empties completely, the building always goes to the owner's bank. |
+| `buildingsPayable` | **`true`** / `false` | Houses and Big Houses on the table can be used to pay debts. They go to the receiver's **bank** as money. A House can't be paid while its Big House stays behind. |
+| `cancelOnOwnTurnCostsPlay` | **`false`** / `true` | Whether the active player's counter-Say No uses one of their 3 plays. |
 | `rainbowOnlySets` | **`false`** / `true` | Whether a set made only of Rainbow wilds counts as complete, and whether rent can be charged on it. |
-| `maxRentSurges` | 0 / 1 / **2** | How many Rent Surges can stack on one rent card (×2, ×4). Each one uses a play. |
+| `maxRentSurges` | 0 / 1 / **2** | How many 2x Rent cards can stack on one rent card (×2, ×4). Each one uses a play. |
+| `wildMoveCostsPlay` | **`true`** / `false` | Whether moving a wild or Rainbow card between your own sets uses one of your 3 plays. |
 
 The engine also handles these points in a fixed way (they are not settings):
 
 1. **Extra properties** beyond a full set start a new set of the same colour. Incomplete sets of the same colour are always merged automatically.
-2. **Cards arriving without a choice** (payment, Swipe, Swap Meet, Hostile Takeover) go into the receiver's property area. A wild is placed in the colour where it gets closest to completing a set. Its owner can move it for free during their own turn.
-3. **Moving wilds** is free. You can only do it on your own turn, in the play phase, and while no response is pending.
-4. **Paying:** the debtor chooses the cards. Cards in hand never count, and no change is given. If the debtor's table total is at or below the amount owed, everything is taken automatically. If they have nothing, the debt is cancelled at once. This happens without asking about No Way!, so nothing about their hand is revealed.
-5. **Multi-target actions** (Party Time, two-colour rent) give each target their own No Way! chain and their own payment. Responses can arrive in any order. The active player can't make other plays until every target has resolved.
-6. **No Way! chains:** odd chain length means the action is cancelled, even means it goes through. A chain can be any length.
+2. **Cards arriving without a choice** (payment, Steal, Swap, Deal Break) go into the receiver's property area. A wild is placed in the colour where it gets closest to completing a set. Its owner can move it later on their own turn.
+3. **Moving wilds** uses one of your 3 plays (house rule `wildMoveCostsPlay`; the host can make it free). You can only do it on your own turn, in the play phase, and while no response is pending.
+4. **Paying:** the debtor chooses the cards. Cards in hand never count, and no change is given. If the debtor's table total is at or below the amount owed, everything is taken automatically. If they have nothing, the debt is cancelled at once. This happens without asking about Say No, so nothing about their hand is revealed.
+5. **Multi-target actions** (Party Time, two-colour rent) give each target their own Say No chain and their own payment. Responses can arrive in any order. The active player can't make other plays until every target has resolved.
+6. **Say No chains:** odd chain length means the action is cancelled, even means it goes through. A chain can be any length.
 7. **Rent** can only be charged on a set you own in one of the card's colours.
 8. **Timer expiry (when a timer is set):** ends the turn and discards the newest cards down to 7. While responses are pending, everyone still deciding accepts, and debtors pay automatically with the smallest possible overpayment (bank cards before properties).
 9. **Empty deck:** the discard pile is shuffled to form a new deck. If both are empty, players draw what's available.
@@ -198,14 +214,14 @@ Room and session behaviour:
 - `rooms.test.ts`: the room manager with a fake clock. Covers codes, names, capacity, tokens, host-only actions, leaving and host hand-over, lobby seat expiry, idle-room sweeping, replaying the action log, the turn timer (expiry, pausing for responses, resuming, stale timers) and rematch.
 - `socket.test.ts`: a real server with `socket.io-client`s. Covers joining and leaving, hidden information (no other hands, deck or tokens in any message), malformed, illegal and out-of-turn intents, reconnecting by token, two tabs on one seat, timer expiry, and **four bots playing a complete game to a winner, then a rematch**.
 
-`packages/client/src/game/choices.test.ts` covers turning legal moves into choices. `packages/client/src/fx/effects.test.ts` covers picking the right sound for each change: win, loss, your turn, being targeted, No Way!, payment, steal, bank, place and draw.
+`packages/client/src/game/choices.test.ts` covers turning legal moves into choices. `packages/client/src/fx/effects.test.ts` covers picking the right sound for each change: win, loss, your turn, being targeted, Say No, payment, steal, bank, place and draw.
 
 `packages/shared/src/__tests__/` contains (plus `protocol.test.ts` for input validation):
 
 - `catalogue.test.ts`: the deck composition (106 cards, counts, values, rent tables) and the RNG
 - `turn.test.ts`: dealing, draw 2 / draw 5, the 3-play limit, ending early, discarding to 7, reshuffle, timeouts, immutability
 - `properties.test.ts`: banking, placing properties and wilds, overfull sets, moving wilds (completing and breaking sets), the rent table
-- `rent.test.ts`: two-colour and any-colour rent, Rent Surge ×2 and ×4, limits, rent only on owned colours, Rainbow-only sets
+- `rent.test.ts`: two-colour and any-colour rent, 2x Rent ×2 and ×4, limits, rent only on owned colours, Rainbow-only sets
 - `actions.test.ts`: every action card
 - `payment.test.ts`: choosing cards, underpaying and overpaying, paying with nothing, Rainbow wilds, buildings, auto-suggested payment
 - `noway.test.ts`: chains of 1–4, house rules, multi-target debts resolved independently, timeouts

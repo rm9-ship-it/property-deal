@@ -177,6 +177,7 @@ export function mergeSettings(
     if (typeof h.cancelOnOwnTurnCostsPlay === 'boolean') next.houseRules.cancelOnOwnTurnCostsPlay = h.cancelOnOwnTurnCostsPlay;
     if (typeof h.rainbowOnlySets === 'boolean') next.houseRules.rainbowOnlySets = h.rainbowOnlySets;
     if (h.maxRentSurges === 0 || h.maxRentSurges === 1 || h.maxRentSurges === 2) next.houseRules.maxRentSurges = h.maxRentSurges;
+    if (typeof h.wildMoveCostsPlay === 'boolean') next.houseRules.wildMoveCostsPlay = h.wildMoveCostsPlay;
   }
   return next;
 }

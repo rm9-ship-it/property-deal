@@ -69,7 +69,9 @@ export function MyArea({ view, movableWilds, onWildClick }: MyAreaProps) {
       <div className="my-sets">
         <div className="area-label">
           Properties <strong>★ {completeCount(view, me)}/{view.config.setsToWin}</strong>
-          {movableWilds.size > 0 && <span className="hint"> · tap a wild to move it (free)</span>}
+          {movableWilds.size > 0 && (
+            <span className="hint"> · tap a wild to move it{view.config.houseRules.wildMoveCostsPlay ? ' (uses a play)' : ' (free)'}</span>
+          )}
         </div>
         <div className="sets-row">
           {me.sets.length === 0 ? (

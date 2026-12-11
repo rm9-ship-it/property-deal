@@ -87,7 +87,7 @@ export function waitingLines(view: PlayerView): string[] {
         break;
       case 'actor': {
         const actor = playerName(view, p.actor);
-        lines.push(actor === 'You' ? `${who} said No Way! – your answer…` : `Waiting for ${actor} to answer ${who === 'You' ? 'your' : `${who}'s`} No Way!…`);
+        lines.push(actor === 'You' ? `${who} played Say No – your answer…` : `Waiting for ${actor} to answer ${who === 'You' ? 'your' : `${who}'s`} Say No…`);
         break;
       }
       case 'pay':

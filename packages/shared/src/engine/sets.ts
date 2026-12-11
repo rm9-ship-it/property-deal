@@ -122,7 +122,7 @@ export function removeFromSets(player: PlayerState, cardId: number): PropertySet
   const set = setOfCard(player, cardId);
   if (!set) fail('That card is not in the property area');
   if (set.house === cardId) {
-    check(set.hotel === null, 'Remove the Tower before the House');
+    check(set.hotel === null, 'Remove the Big House before the House');
     set.house = null;
   } else if (set.hotel === cardId) {
     set.hotel = null;

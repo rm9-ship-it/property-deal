@@ -34,8 +34,8 @@ function hint(view: PlayerView, cardId: number): string {
   if (view.pending) return 'Waiting for responses first.';
   if (view.turn.phase === 'discard') return 'Discard down to the hand limit.';
   if (view.turn.playsLeft === 0) return 'No plays left: end your turn.';
-  if (c.kind === 'action' && c.action === 'cancel') return 'No Way! is played when someone targets you.';
-  if (c.kind === 'action' && c.action === 'double_rent') return 'Rent Surge is played with a Rent card.';
+  if (c.kind === 'action' && c.action === 'cancel') return 'Say No is played when someone targets you.';
+  if (c.kind === 'action' && c.action === 'double_rent') return '2x Rent is played with a Rent card.';
   if (c.kind === 'rent') return "You don't own a property in these colours yet.";
   return 'This card cannot be played right now.';
 }

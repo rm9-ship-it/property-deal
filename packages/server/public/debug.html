@@ -106,7 +106,7 @@ function describe(a) {
     case 'PLAY_RENT': return `Rent with ${cardName(a.card)} on set ${a.setId}${a.target ? ` vs ${playerName(a.target)}` : ''}${a.surges?.length ? ` +${a.surges.length} surge` : ''}`;
     case 'PLAY_ACTION': return `Play ${cardName(a.card)}${a.target ? ` on ${playerName(a.target)}` : ''}${a.targetCard !== undefined ? ` taking ${cardName(a.targetCard)}` : ''}${a.giveCard !== undefined ? ` giving ${cardName(a.giveCard)}` : ''}${a.setId ? ` (set ${a.setId})` : ''}`;
     case 'MOVE_WILD': return `Move ${cardName(a.card)} to ${colourName(a.colour)}${a.setId ? ` (set ${a.setId})` : ''}`;
-    case 'RESPOND': return a.cancel ? `Play No Way!${a.target ? ` (vs ${playerName(a.target)})` : ''}` : `Accept${a.target ? ` ${playerName(a.target)}'s block` : ''}`;
+    case 'RESPOND': return a.cancel ? `Play Say No${a.target ? ` (vs ${playerName(a.target)})` : ''}` : `Accept${a.target ? ` ${playerName(a.target)}'s block` : ''}`;
     case 'PAY': return `Pay with ${a.cards.map(cardName).join(', ')}`;
     case 'DISCARD': return `Discard ${a.cards.map(cardName).join(', ')}`;
     case 'END_TURN': return 'End turn';
@@ -178,14 +178,14 @@ function render() {
     ? `<strong>🏆 ${esc(playerName(v.winner))} wins!</strong>`
     : `<strong>${v.turn.playerId === v.you ? 'Your turn' : `${esc(turnName)}'s turn`}</strong> · plays left ${v.turn.playsLeft} · phase ${v.turn.phase} · deck ${v.deckCount} · discard ${v.discardCount}${v.discardTop !== null ? ` (top: ${esc(cardName(v.discardTop))})` : ''}`;
   $('pending').innerHTML = v.pending
-    ? `<div class="chip" style="background:#ffe">⏳ ${esc(v.pending.description)} — ${v.pending.targets.map((t) => `${esc(playerName(t.player))}: ${t.awaiting}${t.result ? ` (${t.result})` : ''}${t.cancels ? `, ${t.cancels} No Way!` : ''}`).join(' · ')}</div>`
+    ? `<div class="chip" style="background:#ffe">⏳ ${esc(v.pending.description)} — ${v.pending.targets.map((t) => `${esc(playerName(t.player))}: ${t.awaiting}${t.result ? ` (${t.result})` : ''}${t.cancels ? `, ${t.cancels} Say No` : ''}`).join(' · ')}</div>`
     : '';
   $('players').innerHTML = v.players.map((p) => {
     const bank = p.bank.reduce((s, c) => s + CARDS[c]?.value, 0);
     const sets = p.sets.map((s) => {
       const size = COLOURS[s.colour]?.setSize ?? 0;
       const complete = s.cards.length >= size;
-      return `<div class="chip ${complete ? 'complete' : ''}" style="border-left:6px solid ${COLOURS[s.colour]?.hex}">${s.id} ${colourName(s.colour)} ${s.cards.length}/${size}: ${s.cards.map((c) => esc(CARDS[c]?.name ?? c)).join(', ')}${s.house !== null ? ' +House' : ''}${s.hotel !== null ? ' +Tower' : ''}</div>`;
+      return `<div class="chip ${complete ? 'complete' : ''}" style="border-left:6px solid ${COLOURS[s.colour]?.hex}">${s.id} ${colourName(s.colour)} ${s.cards.length}/${size}: ${s.cards.map((c) => esc(CARDS[c]?.name ?? c)).join(', ')}${s.house !== null ? ' +House' : ''}${s.hotel !== null ? ' +Big House' : ''}</div>`;
     }).join('');
     return `<div class="player ${p.id === v.turn.playerId ? 'turn' : ''}"><strong>${esc(p.name)}</strong>${p.id === v.you ? ' (you)' : ''}<br>hand ${p.handCount} · bank $${bank}M<br>${sets || '<span class="muted">no properties</span>'}</div>`;
   }).join('');
