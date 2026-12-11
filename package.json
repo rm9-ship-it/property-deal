@@ -4,9 +4,12 @@
   "version": "0.1.0",
   "description": "Real-time multiplayer property trading card game",
   "workspaces": [
-    "packages/shared"
+    "packages/shared",
+    "packages/server"
   ],
   "scripts": {
+    "dev": "npm run dev -w @property-deal/server",
+    "start": "npm run start -w @property-deal/server",
     "test": "npm run test --workspaces --if-present",
     "coverage": "npm run coverage --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present"

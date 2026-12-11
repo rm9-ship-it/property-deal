@@ -2,6 +2,7 @@ export * from './cards.js';
 export * from './config.js';
 export * from './rng.js';
 export * from './types.js';
+export * from './protocol.js';
 export { applyAction } from './engine/apply.js';
 export { createGame, type SeatInfo } from './engine/setup.js';
 export { getPlayerView } from './engine/view.js';

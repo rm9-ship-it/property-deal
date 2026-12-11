@@ -8,8 +8,8 @@ All names, card text and artwork are original. The game uses generic colour grou
 
 | Phase | Scope | State |
 |---|---|---|
-| 1 | Pure rules engine and unit tests (`packages/shared`) | **Done**: 114 tests passing, 99% line coverage |
-| 2 | Server, rooms/lobby, real-time sync | Not started |
+| 1 | Pure rules engine and unit tests (`packages/shared`) | **Done**: 120 tests passing, 99% line coverage |
+| 2 | Server, rooms/lobby, real-time sync (`packages/server`) | **Done**: 27 tests passing, including a full 4-bot game over real sockets |
 | 3 | Playable UI | Not started |
 | 4 | Polish (animations, sounds, reconnection, log, rematch) | Not started |
 
@@ -21,12 +21,27 @@ All names, card text and artwork are original. The game uses generic colour grou
 
 ```bash
 npm install          # installs all workspaces
-npm test             # engine unit tests + fuzz test
-npm run coverage     # same, with a coverage report (packages/shared/coverage/index.html)
+npm test             # engine + server tests
+npm run coverage     # same, with coverage reports (packages/*/coverage/index.html)
 npm run typecheck
+npm run dev          # game server on http://localhost:3001 (restarts on change)
+npm start            # same, without watching
 ```
 
-Phase 2 will add `npm run dev` to start the server and client together.
+Set `PORT` (default 3001) and `HOST` (default `0.0.0.0`) to change where the server listens.
+
+### Trying it before the real UI exists (Phase 2 debug client)
+
+Open **http://localhost:3001/debug** in several tabs. Each tab is a separate player: the debug client stores its seat per tab in `sessionStorage`, so one browser can hold all four players. In the first tab, enter a name and **Create room**. In the others, enter a name and the room code, then **Join**. The host can set the turn timer and a house rule, then **Start game**.
+
+Each tab shows:
+- its own hand
+- every player's bank and property sets
+- a list of **legal moves** you can click to send
+
+Payment and discard options in that list are examples only (a suggested payment, and paying everything). To send any other move, use **Send a custom intent**. Refresh a tab to see it reclaim its seat.
+
+To play from another device on your network, open `http://<your-PC's-IP>:3001/debug`.
 
 ## Repository layout
 
@@ -40,9 +55,39 @@ packages/
     src/engine/apply.ts   applyAction(state, action, actorId) -> { ok, state } | { ok: false, error }
     src/engine/legal.ts   legalActions(state, playerId)
     src/engine/view.ts    getPlayerView(state, playerId): hides other hands and the deck
-  server/   (phase 2) Node + Express + Socket.IO; authoritative
+    src/protocol.ts       socket event types + validation of untrusted client input
+  server/   Node + Express + Socket.IO; authoritative
+    src/store.ts          Room/GameRecord types, RoomStore interface, InMemoryRoomStore
+    src/rooms.ts          RoomManager: lobby, seats/tokens, start, intents, timers, rematch, replayGame
+    src/server.ts         HTTP + Socket.IO wiring, per-player broadcasts
+    public/debug.html     phase-2 test client
   client/   (phase 3) React + Vite
 ```
+
+### Server design
+
+- **Authoritative:** clients send only intents (`game:intent { action }`). The server first checks the payload's shape with `parseAction`, which drops unknown fields and rejects anything malformed or server-only such as `TIMEOUT`. It then runs the intent through `applyAction` and pushes each player their own `PlayerView` plus their legal moves. Hands, the deck order, the RNG state and seat tokens are never sent to anyone else.
+- **One change at a time per room:** every mutation runs under a per-room lock, so simultaneous responses (for example 3 players answering Party Time at once) are applied in order without races.
+- **Event-sourced games:** a `GameRecord` is `seed + config + seats + action log`, with the current state cached. `replayGame(record)` rebuilds the state exactly. To add Redis or a database, implement `RoomStore` (`get`/`set`/`delete`/`codes`). Rooms are plain JSON.
+- **Seats and reconnection:** joining gives you a `playerId` (public) and a `token` (secret). Rejoining with the token reclaims the seat, including mid-game. Several tabs can share one seat: a player only counts as disconnected when their last tab closes.
+
+### Socket events
+
+| Client → server (each with an ack `{ ok, error? }`) | |
+|---|---|
+| `room:create { name }` | → `{ code, playerId, token }` |
+| `room:join { code, name?, token? }` | With a token: reclaim your seat. Without: take a new seat (lobby only, max 4, unique names). |
+| `room:leave {}` | Lobby or finished games only |
+| `room:settings { turnTimerSec?, houseRules? }` | Host only, not mid-game |
+| `game:start {}` | Host only, 2–4 players. The seating order is shuffled. |
+| `game:intent { action }` | Any move: see `Action` in `packages/shared/src/types.ts` |
+| `game:rematch {}` | After a win, anyone can return the room to the lobby. The host then starts again. |
+
+| Server → client | |
+|---|---|
+| `room:state` | Seats (names, connected), host, settings, status, current timer deadline |
+| `game:update` | `{ view: PlayerView, legal: Action[] }` personalised for you |
+| `room:closed { reason }` | You left, or your lobby seat expired |
 
 ### Engine contract
 
@@ -96,9 +141,21 @@ The engine also handles these points in a fixed way (they are not settings):
 9. **Empty deck:** the discard pile is shuffled to form a new deck. If both are empty, players draw what's available.
 10. **Simultaneous wins** (for example after a swap) are checked starting with the active player.
 
+Room and session behaviour:
+
+11. **Turn timer** (host setting: off / 60 / 90 / 120 s). The clock starts at the beginning of each turn. While players are deciding how to respond, the turn clock pauses and a **response clock** of the same length runs instead. It restarts after every response. When it runs out, everyone still deciding accepts, and debtors pay automatically. The turn clock then resumes with its remaining time, but never less than 10 s.
+12. **Disconnected players:** a player who drops mid-game keeps their seat and can rejoin with their token. Without a turn timer, the game waits for them. With a timer, their turns time out normally. In the lobby, a disconnected player's seat is released after 60 s. Rooms where nobody has been connected for 30 minutes are deleted.
+13. **Host:** whoever creates the room. If the host leaves the lobby, the next connected player becomes host. Players can't leave a game in progress; they just close the tab.
+14. **Rematch** returns everyone to the lobby with the same seats and settings. The host can change settings, players can join or leave, and then the host starts the next game.
+
 ## Testing
 
-`packages/shared/src/__tests__/` contains:
+`packages/server/src/__tests__/` contains:
+
+- `rooms.test.ts`: the room manager with a fake clock. Covers codes, names, capacity, tokens, host-only actions, leaving and host hand-over, lobby seat expiry, idle-room sweeping, replaying the action log, the turn timer (expiry, pausing for responses, resuming, stale timers) and rematch.
+- `socket.test.ts`: a real server with `socket.io-client`s. Covers joining and leaving, hidden information (no other hands, deck or tokens in any message), malformed, illegal and out-of-turn intents, reconnecting by token, two tabs on one seat, timer expiry, and **four bots playing a complete game to a winner, then a rematch**.
+
+`packages/shared/src/__tests__/` contains (plus `protocol.test.ts` for input validation):
 
 - `catalogue.test.ts`: the deck composition (106 cards, counts, values, rent tables) and the RNG
 - `turn.test.ts`: dealing, draw 2 / draw 5, the 3-play limit, ending early, discarding to 7, reshuffle, timeouts, immutability

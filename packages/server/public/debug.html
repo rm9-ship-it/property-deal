@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Property Deal – debug client</title>
+<style>
+  [hidden] { display: none !important; }
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 12px; background: #f4f4f6; color: #222; }
+  h1 { font-size: 18px; margin: 0 0 8px; }
+  h2 { font-size: 15px; margin: 14px 0 6px; }
+  section { background: #fff; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; box-shadow: 0 1px 2px #0002; }
+  button { margin: 2px; padding: 4px 8px; border-radius: 5px; border: 1px solid #999; background: #fff; cursor: pointer; font-size: 13px; }
+  button:hover { background: #eef; }
+  input, select { padding: 4px; font-size: 13px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .chip { display: inline-block; padding: 1px 6px; border-radius: 4px; margin: 1px; font-size: 12px; border: 1px solid #0002; }
+  .complete { outline: 2px solid gold; }
+  .muted { color: #777; }
+  .err { color: #b00; font-weight: 600; }
+  .players { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+  .player { border: 1px solid #ddd; border-radius: 6px; padding: 6px; }
+  .turn { border-color: #36c; box-shadow: 0 0 0 2px #36c4; }
+  #legal button { display: block; text-align: left; width: 100%; }
+  #log { max-height: 220px; overflow: auto; font-size: 12px; }
+  textarea { width: 100%; height: 60px; font-family: monospace; }
+</style>
+</head>
+<body>
+<h1>Property Deal – debug client <span class="muted">(phase 2 test harness)</span></h1>
+
+<section id="join">
+  <div class="row">
+    <label>Name <input id="name" maxlength="20" /></label>
+    <button id="create">Create room</button>
+    <label>Code <input id="code" maxlength="5" size="6" style="text-transform:uppercase" /></label>
+    <button id="joinBtn">Join</button>
+    <span id="joinErr" class="err"></span>
+  </div>
+</section>
+
+<section id="lobby" hidden>
+  <div class="row">
+    <strong>Room <span id="roomCode"></span></strong>
+    <span class="muted" id="shareLink"></span>
+    <span id="status" class="chip"></span>
+    <span id="timer" class="chip"></span>
+  </div>
+  <div id="seats"></div>
+  <div class="row" id="hostControls">
+    <label>Turn timer
+      <select id="timerSel"><option value="0">off</option><option>60</option><option>90</option><option>120</option></select>
+    </label>
+    <label>Orphan buildings
+      <select id="orphanSel"><option>bank</option><option>discard</option><option>keep</option></select>
+    </label>
+    <button id="start">Start game</button>
+  </div>
+  <div class="row">
+    <button id="rematch">Rematch</button>
+    <button id="leave">Leave room</button>
+    <span id="roomErr" class="err"></span>
+  </div>
+</section>
+
+<section id="game" hidden>
+  <div id="turnInfo"></div>
+  <div id="pending"></div>
+  <h2>Players</h2>
+  <div class="players" id="players"></div>
+  <h2>Your hand</h2>
+  <div id="hand"></div>
+  <h2>Legal moves <span class="muted">(click to send)</span></h2>
+  <div id="legal"></div>
+  <details>
+    <summary>Send a custom intent (JSON)</summary>
+    <textarea id="custom">{"type":"END_TURN"}</textarea>
+    <button id="sendCustom">Send</button>
+  </details>
+  <div id="intentErr" class="err"></div>
+  <h2>Log</h2>
+  <div id="log"></div>
+</section>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+let CARDS = [], COLOURS = {};
+let room = null, update = null;
+const socket = io();
+
+// Per-tab seat memory (sessionStorage) so several tabs in one browser can be different players.
+const saveSeat = (r) => sessionStorage.setItem('pd-debug-seat', JSON.stringify(r));
+const loadSeat = () => { try { return JSON.parse(sessionStorage.getItem('pd-debug-seat')); } catch { return null; } };
+
+fetch('/api/cards').then((r) => r.json()).then((d) => { CARDS = d.cards; COLOURS = d.colours; render(); });
+
+const cardName = (id) => (CARDS[id] ? `${CARDS[id].name}${CARDS[id].kind === 'money' ? '' : ` ($${CARDS[id].value}M)`}` : `#${id}`);
+const colourName = (c) => COLOURS[c]?.name ?? c;
+const playerName = (id) => update?.view.players.find((p) => p.id === id)?.name ?? room?.seats.find((s) => s.playerId === id)?.name ?? id;
+
+function describe(a) {
+  switch (a.type) {
+    case 'PLAY_BANK': return `Bank ${cardName(a.card)}`;
+    case 'PLAY_PROPERTY': return `Play ${cardName(a.card)} as ${colourName(a.colour)}`;
+    case 'PLAY_RENT': return `Rent with ${cardName(a.card)} on set ${a.setId}${a.target ? ` vs ${playerName(a.target)}` : ''}${a.surges?.length ? ` +${a.surges.length} surge` : ''}`;
+    case 'PLAY_ACTION': return `Play ${cardName(a.card)}${a.target ? ` on ${playerName(a.target)}` : ''}${a.targetCard !== undefined ? ` taking ${cardName(a.targetCard)}` : ''}${a.giveCard !== undefined ? ` giving ${cardName(a.giveCard)}` : ''}${a.setId ? ` (set ${a.setId})` : ''}`;
+    case 'MOVE_WILD': return `Move ${cardName(a.card)} to ${colourName(a.colour)}${a.setId ? ` (set ${a.setId})` : ''}`;
+    case 'RESPOND': return a.cancel ? `Play No Way!${a.target ? ` (vs ${playerName(a.target)})` : ''}` : `Accept${a.target ? ` ${playerName(a.target)}'s block` : ''}`;
+    case 'PAY': return `Pay with ${a.cards.map(cardName).join(', ')}`;
+    case 'DISCARD': return `Discard ${a.cards.map(cardName).join(', ')}`;
+    case 'END_TURN': return 'End turn';
+    default: return JSON.stringify(a);
+  }
+}
+
+function emit(event, payload, errEl) {
+  return new Promise((resolve) => {
+    socket.emit(event, payload, (res) => {
+      if (errEl) $(errEl).textContent = res.ok ? '' : res.error;
+      resolve(res);
+    });
+  });
+}
+
+async function join(payload) {
+  const res = await emit('room:join', payload, 'joinErr');
+  if (res.ok) saveSeat(res);
+  else if (payload.token) sessionStorage.removeItem('pd-debug-seat');
+}
+
+$('create').onclick = async () => {
+  const res = await emit('room:create', { name: $('name').value }, 'joinErr');
+  if (res.ok) saveSeat(res);
+};
+$('joinBtn').onclick = () => join({ code: $('code').value, name: $('name').value });
+$('start').onclick = () => emit('game:start', {}, 'roomErr');
+$('rematch').onclick = () => emit('game:rematch', {}, 'roomErr');
+$('leave').onclick = async () => { const r = await emit('room:leave', {}, 'roomErr'); if (r.ok) { sessionStorage.removeItem('pd-debug-seat'); room = null; update = null; render(); } };
+$('timerSel').onchange = () => emit('room:settings', { turnTimerSec: Number($('timerSel').value) }, 'roomErr');
+$('orphanSel').onchange = () => emit('room:settings', { houseRules: { orphanBuildings: $('orphanSel').value } }, 'roomErr');
+$('sendCustom').onclick = () => { try { emit('game:intent', { action: JSON.parse($('custom').value) }, 'intentErr'); } catch (e) { $('intentErr').textContent = e.message; } };
+
+socket.on('connect', () => {
+  const seat = loadSeat();
+  if (seat) join({ code: seat.code, token: seat.token });
+});
+socket.on('room:state', (r) => { room = r; render(); });
+socket.on('game:update', (u) => { update = u; render(); });
+socket.on('room:closed', ({ reason }) => { sessionStorage.removeItem('pd-debug-seat'); room = null; update = null; $('joinErr').textContent = reason; render(); });
+
+setInterval(() => renderTimer(), 500);
+function renderTimer() {
+  if (!room?.timer) { $('timer').textContent = ''; return; }
+  const secs = Math.max(0, Math.round((room.timer.deadline - Date.now()) / 1000));
+  $('timer').textContent = `${room.timer.kind} timer: ${secs}s`;
+}
+
+function render() {
+  $('join').hidden = !!room;
+  $('lobby').hidden = !room;
+  $('game').hidden = !(room && update && room.status !== 'lobby');
+  if (!room) return;
+  $('roomCode').textContent = room.code;
+  $('shareLink').textContent = `${location.origin}/?room=${room.code}`;
+  $('status').textContent = `${room.status} · game #${room.gameNumber}`;
+  $('seats').innerHTML = room.seats.map((s) => `<span class="chip">${s.connected ? '🟢' : '⚪'} ${esc(s.name)}${s.playerId === room.hostId ? ' (host)' : ''}${s.playerId === room.you ? ' ← you' : ''}</span>`).join('');
+  const isHost = room.hostId === room.you;
+  $('hostControls').hidden = !isHost || room.status === 'playing';
+  $('timerSel').value = String(room.settings.turnTimerSec);
+  $('orphanSel').value = room.settings.houseRules.orphanBuildings;
+  $('rematch').hidden = room.status !== 'finished';
+  renderTimer();
+  if (!update || room.status === 'lobby') return;
+  const v = update.view;
+  const turnName = playerName(v.turn.playerId);
+  $('turnInfo').innerHTML = v.winner
+    ? `<strong>🏆 ${esc(playerName(v.winner))} wins!</strong>`
+    : `<strong>${v.turn.playerId === v.you ? 'Your turn' : `${esc(turnName)}'s turn`}</strong> · plays left ${v.turn.playsLeft} · phase ${v.turn.phase} · deck ${v.deckCount} · discard ${v.discardCount}${v.discardTop !== null ? ` (top: ${esc(cardName(v.discardTop))})` : ''}`;
+  $('pending').innerHTML = v.pending
+    ? `<div class="chip" style="background:#ffe">⏳ ${esc(v.pending.description)} — ${v.pending.targets.map((t) => `${esc(playerName(t.player))}: ${t.awaiting}${t.result ? ` (${t.result})` : ''}${t.cancels ? `, ${t.cancels} No Way!` : ''}`).join(' · ')}</div>`
+    : '';
+  $('players').innerHTML = v.players.map((p) => {
+    const bank = p.bank.reduce((s, c) => s + CARDS[c]?.value, 0);
+    const sets = p.sets.map((s) => {
+      const size = COLOURS[s.colour]?.setSize ?? 0;
+      const complete = s.cards.length >= size;
+      return `<div class="chip ${complete ? 'complete' : ''}" style="border-left:6px solid ${COLOURS[s.colour]?.hex}">${s.id} ${colourName(s.colour)} ${s.cards.length}/${size}: ${s.cards.map((c) => esc(CARDS[c]?.name ?? c)).join(', ')}${s.house !== null ? ' +House' : ''}${s.hotel !== null ? ' +Tower' : ''}</div>`;
+    }).join('');
+    return `<div class="player ${p.id === v.turn.playerId ? 'turn' : ''}"><strong>${esc(p.name)}</strong>${p.id === v.you ? ' (you)' : ''}<br>hand ${p.handCount} · bank $${bank}M<br>${sets || '<span class="muted">no properties</span>'}</div>`;
+  }).join('');
+  $('hand').innerHTML = v.hand.map((c) => `<span class="chip">${esc(cardName(c))}</span>`).join('') || '<span class="muted">empty</span>';
+  $('legal').innerHTML = '';
+  for (const a of update.legal) {
+    const b = document.createElement('button');
+    b.textContent = describe(a);
+    b.onclick = () => emit('game:intent', { action: a }, 'intentErr');
+    $('legal').appendChild(b);
+  }
+  $('log').innerHTML = v.log.slice().reverse().map((l) => `<div>${esc(l.text)}</div>`).join('');
+}
+
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
+
+const params = new URLSearchParams(location.search);
+if (params.get('room')) $('code').value = params.get('room');
+</script>
+</body>
+</html>
