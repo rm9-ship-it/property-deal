@@ -127,7 +127,7 @@ export function legalActions(state: GameState, playerId: PlayerId): Action[] {
           case 'hotel':
             for (const s of me.sets) {
               if (!isComplete(s, rules) || !buildable(s.colour)) continue;
-              if (def.action === 'house' ? s.house === null : s.house !== null && s.hotel === null)
+              if (def.action === 'house' ? s.house === null : (rules.bigHouseWithoutHouse || s.house !== null) && s.hotel === null)
                 out.push({ type: 'PLAY_ACTION', card: c, setId: s.id });
             }
             break;

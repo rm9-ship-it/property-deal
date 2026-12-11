@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { legalActions } from '../engine/legal.js';
+import { rentFor } from '../engine/sets.js';
 import { bad, bankTotal, Cards, ok, player, scenario, setOf } from './helpers.js';
 
 describe('Pickup 2 (draw 2)', () => {
@@ -120,17 +122,57 @@ describe('Deal Break (steal set)', () => {
 });
 
 describe('House and Big House', () => {
-  it('adds a House then a Big House to a complete set', () => {
+  it('adds a House then a Big House to a complete set (House-first house rule)', () => {
+    const c = new Cards();
+    const house = c.action('house');
+    const hotel = c.action('hotel');
+    const reds = c.props('red', 3);
+    let s = scenario(c, { rules: { bigHouseWithoutHouse: false }, players: [{ hand: [house, hotel], sets: [{ colour: 'red', cards: reds }] }, {}] });
+    bad(s, 'A', { type: 'PLAY_ACTION', card: hotel, setId: 's1' }, /needs a House/);
+    expect(legalActions(s, 'A').some((x) => x.type === 'PLAY_ACTION' && x.card === hotel)).toBe(false);
+    s = ok(s, 'A', { type: 'PLAY_ACTION', card: house, setId: 's1' });
+    s = ok(s, 'A', { type: 'PLAY_ACTION', card: hotel, setId: 's1' });
+    expect(setOf(s, 'A', 'red')).toMatchObject({ house, hotel });
+    expect(s.turn.playsUsed).toBe(2);
+  });
+
+  it('by default a Big House can go down first, and a House can be added under it later', () => {
     const c = new Cards();
     const house = c.action('house');
     const hotel = c.action('hotel');
     const reds = c.props('red', 3);
     let s = scenario(c, { players: [{ hand: [house, hotel], sets: [{ colour: 'red', cards: reds }] }, {}] });
-    bad(s, 'A', { type: 'PLAY_ACTION', card: hotel, setId: 's1' }, /needs a House/);
-    s = ok(s, 'A', { type: 'PLAY_ACTION', card: house, setId: 's1' });
+    expect(legalActions(s, 'A').some((x) => x.type === 'PLAY_ACTION' && x.card === hotel)).toBe(true);
     s = ok(s, 'A', { type: 'PLAY_ACTION', card: hotel, setId: 's1' });
+    expect(setOf(s, 'A', 'red')).toMatchObject({ house: null, hotel });
+    // Red full set rent is $6M; a Big House alone adds $4M.
+    expect(rentFor(setOf(s, 'A', 'red')!, s.config.houseRules)).toBe(10);
+    s = ok(s, 'A', { type: 'PLAY_ACTION', card: house, setId: 's1' });
     expect(setOf(s, 'A', 'red')).toMatchObject({ house, hotel });
-    expect(s.turn.playsUsed).toBe(2);
+    expect(rentFor(setOf(s, 'A', 'red')!, s.config.houseRules)).toBe(13);
+  });
+
+  it('a lone Big House can be paid away, and follows the broken-set rule', () => {
+    // Paying a debt with it: it goes to the receiver's bank as money.
+    const c = new Cards();
+    const hotel = c.action('hotel');
+    const collect = c.action('collect');
+    const one = c.money(1);
+    let s = scenario(c, { turn: 1, players: [{ bank: [one], sets: [{ colour: 'red', cards: c.props('red', 3), hotel }] }, { hand: [collect] }] });
+    s = ok(s, 'B', { type: 'PLAY_ACTION', card: collect, target: 'A' });
+    s = ok(s, 'A', { type: 'RESPOND', cancel: false });
+    s = ok(s, 'A', { type: 'PAY', cards: [hotel, one] });
+    expect(player(s, 'B').bank).toContain(hotel);
+    expect(setOf(s, 'A', 'red')!.hotel).toBeNull();
+
+    // Breaking the set (moving a wild out): the Big House goes to its owner's bank.
+    const c2 = new Cards();
+    const hotel2 = c2.action('hotel');
+    const w = c2.wild(['red', 'yellow']);
+    let s2 = scenario(c2, { players: [{ sets: [{ colour: 'red', cards: [...c2.props('red', 2), w], hotel: hotel2 }] }, {}] });
+    s2 = ok(s2, 'A', { type: 'MOVE_WILD', card: w, colour: 'yellow' });
+    expect(setOf(s2, 'A', 'red')!.hotel).toBeNull();
+    expect(player(s2, 'A').bank).toContain(hotel2);
   });
 
   it('rejects incomplete sets, transit/utility, and doubles', () => {

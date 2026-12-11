@@ -82,15 +82,15 @@ describe('mergeSettings', () => {
   it('applies valid changes and ignores invalid ones', () => {
     const s = mergeSettings(DEFAULT_ROOM_SETTINGS, {
       turnTimerSec: 90,
-      houseRules: { orphanBuildings: 'keep', buildingsPayable: false, cancelOnOwnTurnCostsPlay: true, rainbowOnlySets: true, maxRentSurges: 1, wildMoveCostsPlay: false },
+      houseRules: { orphanBuildings: 'keep', buildingsPayable: false, cancelOnOwnTurnCostsPlay: true, rainbowOnlySets: true, maxRentSurges: 1, wildMoveCostsPlay: false, bigHouseWithoutHouse: false },
     });
     expect(s).toEqual({
       turnTimerSec: 90,
-      houseRules: { orphanBuildings: 'keep', buildingsPayable: false, cancelOnOwnTurnCostsPlay: true, rainbowOnlySets: true, maxRentSurges: 1, wildMoveCostsPlay: false },
+      houseRules: { orphanBuildings: 'keep', buildingsPayable: false, cancelOnOwnTurnCostsPlay: true, rainbowOnlySets: true, maxRentSurges: 1, wildMoveCostsPlay: false, bigHouseWithoutHouse: false },
     });
     const same = mergeSettings(s, {
       turnTimerSec: 45,
-      houseRules: { orphanBuildings: 'burn', buildingsPayable: 'no', maxRentSurges: 3, rainbowOnlySets: 1, cancelOnOwnTurnCostsPlay: null, wildMoveCostsPlay: 'yes' },
+      houseRules: { orphanBuildings: 'burn', buildingsPayable: 'no', maxRentSurges: 3, rainbowOnlySets: 1, cancelOnOwnTurnCostsPlay: null, wildMoveCostsPlay: 'yes', bigHouseWithoutHouse: 1 },
     });
     expect(same).toEqual(s);
     expect(mergeSettings(s, { houseRules: 'x' })).toEqual(s);

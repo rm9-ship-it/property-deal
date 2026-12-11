@@ -154,7 +154,8 @@ export function checkInvariants(state: GameState): void {
       seen.push(...s.cards);
       if (s.house !== null) seen.push(s.house);
       if (s.hotel !== null) seen.push(s.hotel);
-      if (s.hotel !== null && s.house === null) throw new Error(`Big House without House in ${s.id}`);
+      if (s.hotel !== null && s.house === null && !state.config.houseRules.bigHouseWithoutHouse)
+        throw new Error(`Big House without House in ${s.id}`);
       if (s.cards.length === 0) throw new Error(`Empty set ${s.id}`);
       for (const c of s.cards) {
         const def = CARDS[c]!;

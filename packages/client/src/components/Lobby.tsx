@@ -15,6 +15,15 @@ const RULES: { key: keyof HouseRules; label: string; help: string; options: { va
     ],
   },
   {
+    key: 'bigHouseWithoutHouse',
+    label: 'Big House before a House',
+    help: 'Whether a Big House can go on a complete set that has no House yet.',
+    options: [
+      { value: true, label: 'Allowed' },
+      { value: false, label: 'House first' },
+    ],
+  },
+  {
     key: 'buildingsPayable',
     label: 'Pay debts with buildings',
     help: 'Houses and Big Houses can be handed over as payment.',

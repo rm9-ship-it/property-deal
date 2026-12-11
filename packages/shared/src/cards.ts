@@ -86,7 +86,7 @@ export const ACTION_INFO: Record<ActionKind, ActionInfo> = {
   party: { name: 'Party Time', value: 2, count: 3, text: 'Every other player pays you $2M.' },
   draw2: { name: 'Pickup 2', value: 1, count: 10, text: 'Draw 2 extra cards.' },
   house: { name: 'House', value: 3, count: 3, text: 'Add to a complete set: +$3M rent. Not on Train or Utility.' },
-  hotel: { name: 'Big House', value: 4, count: 2, text: 'Add to a complete set with a House: +$4M rent. Not on Train or Utility.' },
+  hotel: { name: 'Big House', value: 4, count: 2, text: 'Add to a complete set: +$4M rent. Not on Train or Utility.' },
   double_rent: { name: '2x Rent', value: 1, count: 2, text: 'Play with a Rent card to double the rent.' },
 };
 

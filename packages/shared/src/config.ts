@@ -21,6 +21,8 @@ export interface HouseRules {
   maxRentSurges: 0 | 1 | 2;
   /** Moving a wild (including a Rainbow) between your sets uses one of your plays. */
   wildMoveCostsPlay: boolean;
+  /** A Big House can go on a complete set that has no House yet. */
+  bigHouseWithoutHouse: boolean;
 }
 
 export interface GameConfig {
@@ -40,6 +42,7 @@ export const DEFAULT_HOUSE_RULES: HouseRules = {
   rainbowOnlySets: false,
   maxRentSurges: 2,
   wildMoveCostsPlay: true,
+  bigHouseWithoutHouse: true,
 };
 
 export const DEFAULT_CONFIG: GameConfig = {

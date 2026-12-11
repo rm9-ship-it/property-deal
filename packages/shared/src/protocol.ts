@@ -185,6 +185,7 @@ export function mergeSettings(
     if (typeof h.rainbowOnlySets === 'boolean') next.houseRules.rainbowOnlySets = h.rainbowOnlySets;
     if (h.maxRentSurges === 0 || h.maxRentSurges === 1 || h.maxRentSurges === 2) next.houseRules.maxRentSurges = h.maxRentSurges;
     if (typeof h.wildMoveCostsPlay === 'boolean') next.houseRules.wildMoveCostsPlay = h.wildMoveCostsPlay;
+    if (typeof h.bigHouseWithoutHouse === 'boolean') next.houseRules.bigHouseWithoutHouse = h.bigHouseWithoutHouse;
   }
   return next;
 }

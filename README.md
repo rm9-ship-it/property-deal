@@ -170,7 +170,7 @@ The client never builds a move by itself. The server sends a list of legal moves
 | Party Time | 3 | $2M | Every other player pays you $2M |
 | Pickup 2 | 10 | $1M | Draw 2 cards |
 | House | 3 | $3M | +$3M rent on a complete set (not Train or Utility) |
-| Big House | 2 | $4M | +$4M rent on a complete set that has a House (a hotel) |
+| Big House | 2 | $4M | +$4M rent on a complete set (a hotel). By default it doesn't need a House first (house rule `bigHouseWithoutHouse`). |
 | 2x Rent | 2 | $1M | Played with a rent card to double it (uses a play) |
 | Rent (two colours) | 10 | $1M | Charge **all** other players for one of your sets in either colour |
 | Rent (any colour) | 3 | $3M | Charge **one** player for any one of your sets |
@@ -205,6 +205,7 @@ Wherever the rules were ambiguous, the choice is a setting in `HouseRules` (`pac
 | `rainbowOnlySets` | **`false`** / `true` | Whether a set made only of Rainbow wilds counts as complete, and whether rent can be charged on it. |
 | `maxRentSurges` | 0 / 1 / **2** | How many 2x Rent cards can stack on one rent card (×2, ×4). Each one uses a play. |
 | `wildMoveCostsPlay` | **`true`** / `false` | Whether moving a wild or Rainbow card between your own sets uses one of your 3 plays. |
+| `bigHouseWithoutHouse` | **`true`** / `false` | Whether a Big House can go on a complete set before (or without) a House. A House can still be added under it later. With `false`, a House must come first. |
 
 The engine also handles these points in a fixed way (they are not settings):
 

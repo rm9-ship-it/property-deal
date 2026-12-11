@@ -224,7 +224,7 @@ export function playAction(state: GameState, actorId: PlayerId, a: Extract<Actio
         check(set.house === null, 'That set already has a House');
         set.house = a.card;
       } else {
-        check(set.house !== null, 'A Big House needs a House first');
+        check(rules.bigHouseWithoutHouse || set.house !== null, 'A Big House needs a House first');
         check(set.hotel === null, 'That set already has a Big House');
         set.hotel = a.card;
       }

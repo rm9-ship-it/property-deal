@@ -85,7 +85,8 @@ export function Rules({ config, onClose }: { config: GameConfig; onClose: () => 
             </tbody>
           </table>
           <p className="muted small">
-            A House adds ${HOUSE_RENT}M and a Big House another ${HOTEL_RENT}M to a complete set&rsquo;s rent (not on Train or Utility). Wild cards
+            A House adds ${HOUSE_RENT}M and a Big House ${HOTEL_RENT}M to a complete set&rsquo;s rent (not on Train or Utility).
+            {r.bigHouseWithoutHouse ? ' A Big House can go down with or without a House.' : ' A Big House needs a House on the set first.'} Wild cards
             count as either of their colours; Rainbow cards count as any colour.
           </p>
         </section>
@@ -123,6 +124,7 @@ export function Rules({ config, onClose }: { config: GameConfig; onClose: () => 
               A House or Big House on a set that stops being complete{' '}
               {r.orphanBuildings === 'bank' ? 'goes to its owner’s bank' : r.orphanBuildings === 'discard' ? 'is discarded' : 'stays on the set'}.
             </li>
+            <li>Big House before a House: {r.bigHouseWithoutHouse ? 'allowed' : 'not allowed (House first)'}.</li>
             <li>Paying with buildings: {r.buildingsPayable ? 'allowed' : 'not allowed'}.</li>
             <li>A set of only Rainbow cards {r.rainbowOnlySets ? 'counts' : 'doesn’t count'} as complete.</li>
           </ul>
