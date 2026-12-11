@@ -3,7 +3,7 @@ import { actionsForHandCard, groupByType, nextStep } from '../game/choices';
 import { money } from '../game/describe';
 import { useApp } from '../store';
 import { motion } from 'motion/react';
-import { Card } from './Card';
+import { Card, cardHelp } from './Card';
 import { Flyer } from './Flyer';
 
 interface Props {
@@ -76,13 +76,25 @@ export function Hand({ view, legal }: Props) {
 
   return (
     <section className="hand-area" aria-label="Your hand">
+      {selected !== null && <p className="card-help">{cardHelp(selected)}</p>}
       <div className="action-bar" aria-live="polite">
         {selected === null ? (
           <span className="muted">
-            {view.hand.length === 0 ? 'Your hand is empty.' : 'Tap a card to see what you can do with it. Tap it again to play it.'}
+            {view.hand.length === 0 ? (
+              'Your hand is empty.'
+            ) : (
+              <>
+                Tap a card to see what it does<span className="hide-sm"> and how you can play it</span>.
+              </>
+            )}
           </span>
         ) : groups.length === 0 ? (
-          <span className="muted">{hint(view, selected)}</span>
+          <>
+            <span className="muted">{hint(view, selected)}</span>
+            <button className="btn btn-ghost" onClick={() => select(null)}>
+              Close
+            </button>
+          </>
         ) : (
           <>
             {groups.map((g) => (

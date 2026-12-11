@@ -126,6 +126,31 @@ function RentTable({ colour }: { colour: Colour }) {
   );
 }
 
+/** A one-line plain description of a card, readable where the card face is too small. */
+export function cardHelp(id: number): string {
+  const c = card(id);
+  switch (c.kind) {
+    case 'money':
+      return `$${c.value}M cash. Bank it to pay debts.`;
+    case 'property': {
+      const info = COLOUR_INFO[c.colour];
+      return `${info.name} property. ${info.setSize} make a full set. Rent ${info.rent.map((r) => `$${r}M`).join(' / ')}.`;
+    }
+    case 'wild':
+      return c.any
+        ? 'Rainbow wild: joins any colour set. Has no cash value.'
+        : `Wild: counts as ${c.colours.map((x) => COLOUR_INFO[x].name).join(' or ')}. Worth $${c.value}M.`;
+    case 'rent':
+      return c.any
+        ? `Rent (any colour): one player pays rent for one of your sets. Or bank it as $${c.value}M.`
+        : `Rent (${c.colours.map((x) => COLOUR_INFO[x].name).join(' / ')}): everyone else pays rent for one of these sets. Or bank it as $${c.value}M.`;
+    case 'action': {
+      const info = ACTION_INFO[c.action];
+      return `${info.name}: ${info.text} Or bank it as $${c.value}M.`;
+    }
+  }
+}
+
 export function CardBack({ size = 'sm', count }: { size?: CardSize; count?: number }) {
   return (
     <div className={`card card-${size} card-back`} title={count !== undefined ? `${count} cards` : undefined}>

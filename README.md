@@ -48,6 +48,18 @@ Set `PORT` (default 3001) and `HOST` (default `0.0.0.0`) to change where the ser
 
 **Connection drops:** a banner shows while the game reconnects. Your seat is kept and you go straight back in. Other players see an *Offline* badge on your area. When the game ends, **Rematch** takes everyone back to the lobby with the same seats.
 
+**On a phone:** the table fits on one portrait screen:
+- A one-line top bar, swipeable opponents, small piles, your bank as a fan, and your hand pinned to the bottom.
+- Selecting a card shows a plain-text description of it above the buttons. Dialogs open as sheets from the bottom.
+- The screen stays on during a game (Screen Wake Lock, where supported).
+- Android phones buzz when your turn starts or someone targets you.
+
+**Install as an app:** add it to the home screen for a full-screen app with its own icon:
+- **iPhone:** in Safari, tap Share, then **Add to Home Screen**.
+- **Android:** in Chrome, tap ⋮, then **Add to Home screen** or **Install app**.
+
+The home-screen app opens at the home page, which offers **Continue your game** for any seat used in the last 24 hours. The icons are drawn by `node scripts/make-icons.mjs`.
+
 To play from phones on your Wi-Fi, run `npm run dev` and open `http://<your-PC's-IP>:5173`. Vite prints the address. Windows may ask you to allow Node through the firewall.
 
 ### Debug client

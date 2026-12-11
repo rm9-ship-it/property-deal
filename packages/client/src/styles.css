@@ -20,6 +20,9 @@
   background: radial-gradient(ellipse at top, var(--felt-light), var(--felt) 45%, var(--felt-dark));
   background-attachment: fixed;
   -webkit-tap-highlight-color: transparent;
+  /* No double-tap zoom or tap delay; pinch zoom still works. */
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
 }
 
 * {
@@ -34,6 +37,13 @@ body,
 body {
   min-height: 100dvh;
   overflow-x: hidden;
+  /* A pull-down on the table should not reload the page mid-game. */
+  overscroll-behavior-y: none;
+}
+.table {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 .my-area > *,
 .sets-row,
@@ -259,6 +269,7 @@ select option {
 }
 .code-input {
   flex: 1;
+  min-width: 0;
   text-transform: uppercase;
   letter-spacing: 6px;
   font-size: 20px;
@@ -312,6 +323,20 @@ select option {
 }
 .house-rules .setting {
   margin-top: 10px;
+}
+.continue {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #f2b6321a;
+  border: 1px solid #f2b63255;
+}
+.continue-label {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--gold);
 }
 .rejoin {
   border-top: 1px solid #ffffff1a;
@@ -832,6 +857,8 @@ button.card {
   z-index: 20;
   background: #0009;
   display: grid;
+  /* One column, never wider than the screen: a long row of cards scrolls inside the dialog. */
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: 12px;
   animation: fade 0.15s;
@@ -1220,36 +1247,202 @@ button.card {
   }
 }
 
-/* ---- Small screens ----------------------------------------------------- */
+/* ---- Selected-card help line ------------------------------------------- */
+.card-help {
+  margin: 0;
+  padding: 6px 2px 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #e9f3f2;
+}
+
+/* ---- Small screens (phones) -------------------------------------------- */
 @media (max-width: 640px) {
+  .hide-sm {
+    display: none;
+  }
   .table {
-    padding: 6px 6px 0;
+    padding: calc(6px + env(safe-area-inset-top)) 6px 0;
     gap: 6px;
   }
+
+  /* Top bar: one line. Room code is in the lobby and share link. */
+  .turn-bar {
+    gap: 6px;
+    padding: 4px 4px 4px 10px;
+    flex-wrap: nowrap;
+    min-height: 46px;
+    top: env(safe-area-inset-top);
+  }
+  .turn-who {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 15px;
+  }
+  .turn-bar .btn {
+    padding: 8px 12px;
+  }
+  .turn-bar .btn-icon,
+  .turn-bar .btn-log {
+    min-width: 38px;
+    padding-inline: 6px;
+  }
+  .pip {
+    width: 10px;
+    height: 10px;
+  }
+  .timer {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  /* Opponents: swipe between them; a single opponent fills the width. */
   .opponents {
     grid-template-columns: none;
     grid-auto-flow: column;
-    grid-auto-columns: 86%;
+    grid-auto-columns: calc(100% - 34px);
     overflow-x: auto;
     scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .opponents[data-count='1'] {
+    grid-auto-columns: 100%;
   }
   .opponent {
     scroll-snap-align: start;
+    padding: 5px 6px 6px;
   }
-  .my-area {
-    grid-template-columns: 1fr;
+  .opponent-head {
+    margin-bottom: 4px;
   }
-  .card-md {
-    --w: 78px;
+  .opponent-sets {
+    min-height: 0;
   }
-  .turn-bar {
+
+  /* Draw / discard piles: small, so the status text gets the room. */
+  .centre {
+    gap: 10px;
+    padding: 0 4px;
+  }
+  .centre .card-sm {
+    --w: 44px;
+  }
+  .centre .back-mark {
+    font-size: 10px;
+  }
+  .piles {
     gap: 6px;
   }
+  .pile-label {
+    font-size: 10px;
+  }
+  .status-lines {
+    font-size: 13px;
+  }
+
+  /* Your area: bank as an overlapping fan, sets below. */
+  .my-area {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    padding: 6px;
+  }
+  .area-label {
+    margin-bottom: 4px;
+  }
+  .bank-cards {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 0;
+    scrollbar-width: none;
+  }
+  .bank-cards > * + * {
+    margin-left: -12px;
+  }
+
+  /* Hand: a solid bar pinned to the bottom, so nothing shows through it. */
   .hand-area {
     margin: 0 -6px;
+    padding: 0 8px calc(6px + env(safe-area-inset-bottom));
+    background: #071d1c;
+    border-top: 1px solid #ffffff1a;
+    box-shadow: 0 -8px 20px #0007;
+  }
+  .action-bar {
+    min-height: 44px;
+    padding: 6px 0;
+    font-size: 13px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .action-bar .btn {
+    padding: 10px 14px;
+  }
+  .hand-scroll {
+    padding-top: 14px;
+    gap: 6px;
+    scrollbar-width: none;
+  }
+  .card-md {
+    --w: 80px;
+  }
+  .hand-scroll .card-text {
+    display: none;
+  }
+
+  /* Dialogs: bottom sheets, within reach of a thumb. */
+  .modal-backdrop {
+    place-items: end stretch;
+    padding: 0;
+  }
+  .modal {
+    width: 100%;
+    max-height: 88dvh;
+    border-radius: 18px 18px 0 0;
+    border-bottom: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    animation: sheet-up 0.22s ease-out;
+  }
+  .modal-foot .btn {
+    padding: 11px 16px;
+  }
+  .modal .btn-small {
+    padding: 8px 12px;
+  }
+  .option {
+    min-height: 44px;
   }
   .floating-prompt {
-    bottom: 190px;
+    bottom: calc(196px + env(safe-area-inset-bottom));
+    right: 12px;
+  }
+
+  .log-panel {
+    width: 100vw;
+    padding-top: env(safe-area-inset-top);
+  }
+  .toasts {
+    top: calc(56px + env(safe-area-inset-top));
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* Short landscape phones: smaller cards so the hand still fits. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .card-md {
+    --w: 64px;
+  }
+  .hand-scroll .card-text {
+    display: none;
+  }
+  .centre .card-sm {
+    --w: 40px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

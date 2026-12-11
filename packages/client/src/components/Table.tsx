@@ -4,6 +4,7 @@ import { card, type GameUpdate, type LogEntry, type PlayerView, type RoomView } 
 import { movesForWild } from '../game/choices';
 import { bankTotal, completeCount, money, playerName, waitingLines } from '../game/describe';
 import { playSound } from '../fx/sound';
+import { useWakeLock } from '../fx/device';
 import { useApp } from '../store';
 import { Card, CardBack } from './Card';
 import { ChoiceDialog } from './ChoiceDialog';
@@ -53,6 +54,8 @@ export function Table({ room, update }: { room: RoomView; update: GameUpdate }) 
   const seconds = useCountdown(room.timer?.deadline ?? null);
   const waiting = waitingLines(view);
   const winner = view.winner;
+  // Keep the phone screen on while the game is running.
+  useWakeLock(!winner);
 
   // Tick during the last five seconds of a clock that is waiting on you.
   const mine = clockIsMine(view, room.timer?.kind);
@@ -78,7 +81,7 @@ export function Table({ room, update }: { room: RoomView; update: GameUpdate }) 
   return (
     <div className={`table ${myTurn ? 'my-turn' : ''}`}>
       <header className="turn-bar">
-        <span className="room-chip" title="Room code">
+        <span className="room-chip hide-sm" title="Room code">
           {room.code}
         </span>
         <span className="turn-who">
@@ -101,7 +104,7 @@ export function Table({ room, update }: { room: RoomView; update: GameUpdate }) 
         )}
         {seconds !== null && !winner && (
           <span className={`timer ${seconds <= 10 ? 'low' : ''}`} title={room.timer?.kind === 'response' ? 'Time to respond' : 'Time left this turn'}>
-            ⏱ {seconds}s{room.timer?.kind === 'response' ? ' to respond' : ''}
+            ⏱ {seconds}s{room.timer?.kind === 'response' && <span className="hide-sm"> to respond</span>}
           </span>
         )}
         <span className="spacer" />
@@ -113,12 +116,13 @@ export function Table({ room, update }: { room: RoomView; update: GameUpdate }) 
         <button className="btn btn-ghost btn-icon" onClick={toggleMute} aria-pressed={muted} title={muted ? 'Sound off' : 'Sound on'} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}>
           {muted ? '🔇' : '🔊'}
         </button>
-        <button className="btn btn-ghost" onClick={() => toggleLog()} aria-expanded={logOpen}>
-          Log
+        <button className="btn btn-ghost btn-log" onClick={() => toggleLog()} aria-expanded={logOpen} aria-label="Game log" title="Game log">
+          <span aria-hidden>📜</span>
+          <span className="hide-sm"> Log</span>
         </button>
       </header>
 
-      <div className="opponents">
+      <div className="opponents" data-count={opponents.length}>
         {opponents.map((p) => (
           <OpponentArea key={p.id} view={view} player={p} seat={room.seats.find((s) => s.playerId === p.id)} />
         ))}

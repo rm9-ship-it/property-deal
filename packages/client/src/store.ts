@@ -4,6 +4,7 @@ import { call, socket } from './net/socket';
 import { clearCurrent, currentSeat, forgetSeat, saveSeat, type SavedSeat } from './net/seats';
 import { soundFor, yourTurnStarted } from './fx/effects';
 import { isMuted, playSound, setMuted } from './fx/sound';
+import { buzz } from './fx/device';
 
 export interface Toast {
   id: number;
@@ -196,7 +197,11 @@ socket.on('game:update', (update) => {
   const comparable = prevView && prevView.version <= update.view.version ? prevView : null;
   const sound = soundFor(comparable, update.view);
   if (sound) playSound(sound);
-  if (yourTurnStarted(comparable, update.view)) useApp.setState((s) => ({ turnFlash: s.turnFlash + 1 }));
+  if (sound === 'alert') buzz(180);
+  if (yourTurnStarted(comparable, update.view)) {
+    buzz([70, 60, 70]);
+    useApp.setState((s) => ({ turnFlash: s.turnFlash + 1 }));
+  }
   useApp.setState((s) => {
     // Drop a stale selection if that card has left the hand.
     const selectedCard = s.selectedCard !== null && update.view.hand.includes(s.selectedCard) ? s.selectedCard : null;

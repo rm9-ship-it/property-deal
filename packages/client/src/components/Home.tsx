@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { MAX_NAME_LENGTH, normaliseRoomCode } from '@property-deal/shared';
-import { seatsForRoom } from '../net/seats';
+import { recentSeats, seatsForRoom, type SavedSeat } from '../net/seats';
 import { useApp } from '../store';
 
 const NAME_KEY = 'pd:name';
@@ -10,6 +10,7 @@ export function Home() {
   const joinRoom = useApp((s) => s.joinRoom);
   const rejoin = useApp((s) => s.rejoin);
   const connected = useApp((s) => s.connected);
+  const toast = useApp((s) => s.toast);
   const urlCode = new URL(window.location.href).searchParams.get('room')?.toUpperCase() ?? '';
   const [name, setName] = useState(() => localStorage.getItem(NAME_KEY) ?? '');
   const [code, setCode] = useState(urlCode);
@@ -21,6 +22,17 @@ export function Home() {
     localStorage.setItem(NAME_KEY, name.trim());
     await fn();
     setBusy(false);
+  };
+  // Recent games, for when the app reopens at the home page (e.g. from a home-screen icon).
+  const [recent, setRecent] = useState(() => (urlCode ? [] : recentSeats()));
+  const continueGame = async (seat: SavedSeat) => {
+    setBusy(true);
+    const ok = await rejoin(seat);
+    setBusy(false);
+    if (!ok) {
+      toast(`Room ${seat.code} has ended.`, 'info');
+      setRecent(recentSeats());
+    }
   };
   const nameOk = name.trim().length > 0;
   const codeOk = normaliseRoomCode(code) !== null;
@@ -49,8 +61,19 @@ export function Home() {
           />
         </label>
 
+        {recent.length > 0 && (
+          <div className="continue">
+            <span className="continue-label">Continue your game</span>
+            {recent.map((s) => (
+              <button key={`${s.code}:${s.playerId}`} className="btn btn-primary btn-wide" disabled={busy || !connected} onClick={() => void continueGame(s)}>
+                Room {s.code} as {s.name}
+              </button>
+            ))}
+          </div>
+        )}
+
         {!urlCode && (
-          <button className="btn btn-primary btn-wide" disabled={!nameOk || busy || !connected} onClick={() => go(() => createRoom(name))}>
+          <button className={`btn ${recent.length > 0 ? 'btn-secondary' : 'btn-primary'} btn-wide`} disabled={!nameOk || busy || !connected} onClick={() => go(() => createRoom(name))}>
             Create a new room
           </button>
         )}

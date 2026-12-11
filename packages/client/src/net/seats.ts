@@ -10,6 +10,8 @@ export interface SavedSeat {
   playerId: string;
   token: string;
   name: string;
+  /** When this seat was last used (ms), to list recent games first. */
+  savedAt?: number;
 }
 
 const LOCAL_KEY = 'pd:seats';
@@ -33,7 +35,7 @@ function writeLocal(all: Record<string, Record<string, SavedSeat>>) {
 
 export function saveSeat(seat: SavedSeat): void {
   const all = readLocal();
-  all[seat.code] = { ...(all[seat.code] ?? {}), [seat.playerId]: seat };
+  all[seat.code] = { ...(all[seat.code] ?? {}), [seat.playerId]: { ...seat, savedAt: Date.now() } };
   writeLocal(all);
   try {
     sessionStorage.setItem(SESSION_KEY, JSON.stringify(seat));
@@ -52,6 +54,19 @@ export function currentSeat(): SavedSeat | null {
 
 export function seatsForRoom(code: string): SavedSeat[] {
   return Object.values(readLocal()[code] ?? {});
+}
+
+/**
+ * Seats from the last day, newest first. Lets a home-screen app (which reopens at the home page,
+ * with no room code and no per-tab memory) get back into its game.
+ */
+export function recentSeats(limit = 3, maxAgeMs = 24 * 60 * 60 * 1000): SavedSeat[] {
+  const cutoff = Date.now() - maxAgeMs;
+  return Object.values(readLocal())
+    .flatMap((room) => Object.values(room))
+    .filter((s) => (s.savedAt ?? 0) >= cutoff)
+    .sort((a, b) => (b.savedAt ?? 0) - (a.savedAt ?? 0))
+    .slice(0, limit);
 }
 
 export function forgetSeat(code: string, playerId: string): void {
